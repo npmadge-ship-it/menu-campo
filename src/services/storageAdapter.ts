@@ -1,7 +1,15 @@
 import type { DocumentReference, Firestore } from 'firebase/firestore';
 import type { AppData, SyncMode, SyncStatus, Trip } from '../types';
-import { createInitialAppData } from '../data/seedData';
+import {
+  CURRENT_DATA_VERSION,
+  LEGACY_SEED_TRIP_ID,
+  SEED_CATALOG,
+  SEED_TRIP_6D_ID,
+  createInitialAppData,
+  createSeedTrip,
+} from '../data/seedData';
 import { resolveAisleOrder } from '../utils/shoppingAggregator';
+import { normalizeText } from '../utils/textUtils';
 
 export const LOCAL_STORAGE_KEY = 'menu_campo_app_data_v1';
 const FIRESTORE_COLLECTION = 'menuCampoSpaces';
@@ -101,15 +109,16 @@ export function isValidAppData(raw: unknown): raw is AppData {
 }
 
 /**
- * Safely migrates V1 payloads (without aisleOrder or with missing nested arrays)
- * and recovers cleanly to seed data on corrupt/incomplete payloads — never white-screens.
+ * Safely migrates V1 payloads (without aisleOrder or with missing nested arrays),
+ * merges missing catalog items, and non-destructively adds & activates the 6-day
+ * seed trip if the legacy "Finde en el campo" seed trip is present in old caches.
  */
 export function normalizeAppData(raw: unknown): AppData {
   if (!isValidAppData(raw)) {
     return createInitialAppData();
   }
 
-  const sanitizedTrips = raw.trips
+  let sanitizedTrips = raw.trips
     .map((trip) => sanitizeTrip(trip))
     .filter((trip): trip is Trip => trip !== null);
 
@@ -117,17 +126,52 @@ export function normalizeAppData(raw: unknown): AppData {
     return createInitialAppData();
   }
 
-  const hasActive = sanitizedTrips.some((t) => t.id === raw.activeTripId);
+  // Merge any newly added seed catalog items (e.g. Chimichurri, Palitos de brocheta, Carbón, Pan de hot dog)
+  const existingIds = new Set(raw.catalog.map((c) => c.id));
+  const existingNames = new Set(raw.catalog.map((c) => normalizeText(c.name)));
+  const mergedCatalog = [...raw.catalog];
+  for (const seedItem of SEED_CATALOG) {
+    if (!existingIds.has(seedItem.id) && !existingNames.has(normalizeText(seedItem.name))) {
+      mergedCatalog.push({ ...seedItem });
+    }
+  }
+
+  const incomingVersion = typeof raw.version === 'number' ? raw.version : 1;
+  let activeTripId = raw.activeTripId;
+  let basics = raw.basics;
+
+  // Anti-old-cache migration: if old "Finde en el campo" exists from V1 and the 6-day
+  // seed trip has not been added yet, prepend it and make it active without deleting any trip.
+  const hasLegacySeedTrip = sanitizedTrips.some(
+    (t) =>
+      t.id === LEGACY_SEED_TRIP_ID ||
+      normalizeText(t.name) === normalizeText('Finde en el campo')
+  );
+  const hasNew6DaySeedTrip = sanitizedTrips.some(
+    (t) => t.id === SEED_TRIP_6D_ID
+  );
+
+  if (incomingVersion < CURRENT_DATA_VERSION && hasLegacySeedTrip && !hasNew6DaySeedTrip) {
+    const sixDayTrip = createSeedTrip();
+    sanitizedTrips = [sixDayTrip, ...sanitizedTrips];
+    activeTripId = sixDayTrip.id;
+    // Avoid duplicating Carbón if legacy V1 seed had bas-carbon marked needed while Extras already includes Carbón
+    basics = basics.map((b) =>
+      b.id === 'bas-carbon' ? { ...b, needed: false } : b
+    );
+  }
+
+  const hasActive = sanitizedTrips.some((t) => t.id === activeTripId);
   const normalizedAisleOrder = Array.isArray(raw.aisleOrder)
     ? resolveAisleOrder(raw.aisleOrder)
     : undefined;
 
   return {
-    version: typeof raw.version === 'number' ? raw.version : 1,
-    activeTripId: hasActive ? raw.activeTripId : sanitizedTrips[0].id,
+    version: Math.max(incomingVersion, CURRENT_DATA_VERSION),
+    activeTripId: hasActive ? activeTripId : sanitizedTrips[0].id,
     trips: sanitizedTrips,
-    catalog: raw.catalog,
-    basics: raw.basics,
+    catalog: mergedCatalog,
+    basics,
     combos: raw.combos,
     aisleOrder: normalizedAisleOrder,
     updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : new Date().toISOString(),
@@ -154,7 +198,10 @@ function readLocalData(): AppData | null {
   try {
     const raw = window.localStorage.getItem(LOCAL_STORAGE_KEY);
     if (!raw) return null;
-    return parseStoredAppData(raw);
+    const normalized = parseStoredAppData(raw);
+    // Persist immediately if migration upgraded schema/version so it runs only once
+    writeLocalData(normalized);
+    return normalized;
   } catch {
     return null;
   }

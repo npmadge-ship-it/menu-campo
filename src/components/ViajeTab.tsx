@@ -460,7 +460,9 @@ export function ViajeTab({
                         {/* Optional short tag chips + custom input */}
                         <div className="flex flex-wrap items-center gap-1.5">
                           {QUICK_MEAL_TAGS.map((quickTag) => {
-                            const active = meal.tag === quickTag;
+                            const active =
+                              meal.tag === quickTag ||
+                              meal.tag.startsWith(`${quickTag} · `);
                             return (
                               <button
                                 key={quickTag}
@@ -483,30 +485,6 @@ export function ViajeTab({
                             );
                           })}
 
-                          {meal.tag &&
-                            !(QUICK_MEAL_TAGS as readonly string[]).includes(
-                              meal.tag
-                            ) && (
-                              <span className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-[#C9D8C2] bg-[#EDF2EA] px-3 text-xs font-semibold text-[#2F4029]">
-                                {meal.tag}
-                                {!shoppingMode && (
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      mutateMeal(day.date, mealType, (m) => ({
-                                        ...m,
-                                        tag: '',
-                                      }))
-                                    }
-                                    aria-label="Quitar etiqueta"
-                                    className="ml-0.5 inline-flex h-5 w-5 items-center justify-center rounded-full hover:bg-black/10"
-                                  >
-                                    <X className="h-3 w-3" />
-                                  </button>
-                                )}
-                              </span>
-                            )}
-
                           {!shoppingMode && editingTagMealId !== meal.id && (
                             <button
                               type="button"
@@ -518,13 +496,37 @@ export function ViajeTab({
                           )}
                         </div>
 
+                        {meal.tag &&
+                          !(QUICK_MEAL_TAGS as readonly string[]).includes(
+                            meal.tag
+                          ) && (
+                            <div className="flex items-start justify-between gap-2 rounded-xl border border-[#C9D8C2] bg-[#EDF2EA] px-3 py-1.5 text-xs font-semibold leading-snug text-[#2F4029]">
+                              <span className="min-w-0 flex-1">{meal.tag}</span>
+                              {!shoppingMode && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    mutateMeal(day.date, mealType, (m) => ({
+                                      ...m,
+                                      tag: '',
+                                    }))
+                                  }
+                                  aria-label="Quitar etiqueta"
+                                  className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full hover:bg-black/10"
+                                >
+                                  <X className="h-3.5 w-3.5" />
+                                </button>
+                              )}
+                            </div>
+                          )}
+
                         {editingTagMealId === meal.id && !shoppingMode && (
                           <div className="flex items-center gap-2">
                             <input
                               type="text"
                               autoFocus
-                              maxLength={32}
-                              placeholder="Ej. Ceviche, Pasta, Lomo..."
+                              maxLength={90}
+                              placeholder="Ej. Pollo a la plancha, Ceviche, Pasta..."
                               defaultValue={meal.tag}
                               onBlur={(e) => {
                                 const val = e.target.value.trim();

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { createInitialAppData } from '../data/seedData';
+import {
+  LEGACY_SEED_TRIP_ID,
+  SEED_CATALOG,
+  SEED_TRIP_6D_ID,
+  createInitialAppData,
+} from '../data/seedData';
 import {
   normalizeAppData,
   parseStoredAppData,
@@ -8,14 +13,130 @@ import { parseMultilineIngredients } from './ingredientParser';
 import { aggregateShoppingList } from './shoppingAggregator';
 import { duplicateTrip, markHouseBasicPurchased } from './tripUtils';
 
-describe('V2 Ultra-Audit Edge Cases', () => {
-  it('migra esquema V1 (sin aisleOrder ni quickItems) y se recupera ante JSON corrupto o trips vacíos sin crashear', () => {
-    // 1. Corrupt JSON string
+describe('V2 Ultra-Audit Edge Cases & 6-Day Menu Consolidation', () => {
+  it('consolida exactamente el viaje "Semana en el campo — 6 días" sin duplicados y con todos los ingredientId vinculados', () => {
+    const data = createInitialAppData();
+    const trip = data.trips[0];
+
+    expect(trip.name).toBe('Semana en el campo — 6 días');
+    expect(trip.defaultDiners).toBe(2);
+    expect(trip.days).toHaveLength(6);
+
+    // Every single ingredient across all 6 days and extras must reference a valid SEED_CATALOG id
+    const catalogIds = new Set(SEED_CATALOG.map((c) => c.id));
+    expect(catalogIds.has('cat-chimichurri')).toBe(true);
+    expect(catalogIds.has('cat-palitos-brocheta')).toBe(true);
+    expect(catalogIds.has('cat-carbon')).toBe(true);
+
+    for (const day of trip.days) {
+      for (const ing of [...day.almuerzo.ingredients, ...day.cena.ingredients]) {
+        expect(ing.ingredientId).toBeDefined();
+        expect(catalogIds.has(ing.ingredientId!)).toBe(true);
+      }
+    }
+    for (const extra of trip.extras) {
+      expect(extra.ingredientId).toBeDefined();
+      expect(catalogIds.has(extra.ingredientId!)).toBe(true);
+    }
+
+    const list = aggregateShoppingList(trip, data.basics, data.catalog);
+    const byId = new Map(list.map((i) => [i.ingredientId, i]));
+
+    expect(byId.get('cat-pechuga-pollo')?.displayQuantity).toBe('1.6 kg');
+    expect(byId.get('cat-tocino')?.displayQuantity).toBe('250 g');
+    expect(byId.get('cat-queso-edam')?.displayQuantity).toBe('350 g');
+    expect(byId.get('cat-papa-blanca')?.displayQuantity).toBe('900 g');
+    expect(byId.get('cat-tomate')?.displayQuantity).toBe('6 und');
+    expect(byId.get('cat-cebolla-roja')?.displayQuantity).toBe('5 und');
+    expect(byId.get('cat-palta')?.displayQuantity).toBe('4 und');
+    expect(byId.get('cat-huevos')?.displayQuantity).toBe('4 und');
+    expect(byId.get('cat-pimiento')?.displayQuantity).toBe('2 und');
+
+    // Catalog additions & non-duplication
+    expect(byId.get('cat-chimichurri')?.displayQuantity).toBe('1 botella');
+    expect(byId.get('cat-chimichurri')?.category).toBe('Abarrotes y granos');
+    expect(byId.get('cat-palitos-brocheta')?.displayQuantity).toBe('1 paq');
+    expect(byId.get('cat-palitos-brocheta')?.category).toBe('Básicos de casa / Parrilla');
+    expect(byId.get('cat-carbon')?.displayQuantity).toBe('1 paq');
+    expect(byId.get('cat-carbon')?.category).toBe('Básicos de casa / Parrilla');
+    expect(list.filter((i) => i.name.toLowerCase().includes('carbón'))).toHaveLength(1);
+
+    // Distinct hot dog vs hamburger buns
+    expect(byId.get('cat-pan-hot-dog')?.displayQuantity).toBe('1 paq');
+    expect(byId.get('cat-pan-hamburguesa')?.displayQuantity).toBe('1 paq');
+  });
+
+  it('migra esquema V1 con "Finde en el campo" agregando "Semana en el campo — 6 días" como activo sin borrar viajes personalizados', () => {
+    const base = createInitialAppData();
+    const legacyTrip = {
+      id: LEGACY_SEED_TRIP_ID,
+      name: 'Finde en el campo',
+      startDate: '2026-12-18',
+      endDate: '2026-12-20',
+      defaultDiners: 2,
+      days: [],
+      extras: [],
+      shoppingState: {},
+      createdAt: '2026-12-13T00:00:00.000Z',
+      updatedAt: '2026-12-13T00:00:00.000Z',
+    };
+    const customUserTrip = {
+      id: 'trip-custom-user',
+      name: 'Año Nuevo en Asia',
+      startDate: '2026-12-30',
+      endDate: '2027-01-02',
+      defaultDiners: 4,
+      days: [],
+      extras: [],
+      quickItems: [],
+      shoppingState: {},
+      createdAt: '2026-12-13T00:00:00.000Z',
+      updatedAt: '2026-12-13T00:00:00.000Z',
+    };
+
+    // Simulate V1 cache missing aisleOrder, quickItems, and newly added catalog items
+    const v1Catalog = base.catalog.filter(
+      (c) =>
+        c.id !== 'cat-chimichurri' &&
+        c.id !== 'cat-palitos-brocheta' &&
+        c.id !== 'cat-carbon'
+    );
+    const v1Basics = base.basics.map((b) =>
+      b.id === 'bas-carbon' ? { ...b, needed: true } : b
+    );
+
+    const migrated = normalizeAppData({
+      version: 1,
+      activeTripId: LEGACY_SEED_TRIP_ID,
+      trips: [legacyTrip, customUserTrip],
+      catalog: v1Catalog,
+      basics: v1Basics,
+      combos: base.combos,
+      updatedAt: '2026-12-13T00:00:00.000Z',
+    });
+
+    expect(migrated.activeTripId).toBe(SEED_TRIP_6D_ID);
+    expect(migrated.trips.map((t) => t.name)).toEqual([
+      'Semana en el campo — 6 días',
+      'Finde en el campo',
+      'Año Nuevo en Asia',
+    ]);
+    // Missing quickItems on legacy trip repaired cleanly
+    expect(Array.isArray(migrated.trips[1].quickItems)).toBe(true);
+    // Missing catalog items merged cleanly
+    expect(migrated.catalog.some((c) => c.id === 'cat-chimichurri')).toBe(true);
+    expect(migrated.catalog.some((c) => c.id === 'cat-palitos-brocheta')).toBe(true);
+    expect(migrated.catalog.some((c) => c.id === 'cat-carbon')).toBe(true);
+    // Legacy bas-carbon turned off to prevent duplicate Carbón in Compras
+    expect(migrated.basics.find((b) => b.id === 'bas-carbon')?.needed).toBe(false);
+  });
+
+  it('se recupera ante JSON corrupto o trips vacíos sin crashear', () => {
     const fromCorrupt = parseStoredAppData('{corrupt json!!!');
     expect(fromCorrupt.trips.length).toBeGreaterThan(0);
-    expect(fromCorrupt.catalog.length).toBeGreaterThan(80);
+    expect(fromCorrupt.trips[0].name).toBe('Semana en el campo — 6 días');
+    expect(fromCorrupt.catalog.length).toBeGreaterThan(90);
 
-    // 2. Empty object / empty trips array
     const fromEmptyTrips = parseStoredAppData(
       JSON.stringify({
         version: 1,
@@ -28,23 +149,6 @@ describe('V2 Ultra-Audit Edge Cases', () => {
     );
     expect(fromEmptyTrips.trips.length).toBe(1);
     expect(fromEmptyTrips.activeTripId).toBe(fromEmptyTrips.trips[0].id);
-
-    // 3. Valid V1 payload without aisleOrder and missing optional quickItems
-    const v1Seed = createInitialAppData();
-    const { aisleOrder: _omitted, ...v1Payload } = v1Seed;
-    void _omitted;
-    const tripWithoutQuickItems = {
-      ...v1Payload.trips[0],
-      quickItems: undefined,
-    };
-    const migrated = normalizeAppData({
-      ...v1Payload,
-      trips: [tripWithoutQuickItems],
-    });
-    expect(migrated.aisleOrder).toBeUndefined();
-    expect(migrated.trips[0].name).toBe('Finde en el campo');
-    expect(Array.isArray(migrated.trips[0].quickItems)).toBe(true);
-    expect(migrated.trips[0].quickItems).toHaveLength(0);
   });
 
   it('duplicar viaje clona comidas y extras con IDs nuevos pero resetea todos los tachados a pendiente', () => {
@@ -52,7 +156,6 @@ describe('V2 Ultra-Audit Edge Cases', () => {
     const source = data.trips[0];
     const itemsBefore = aggregateShoppingList(source, data.basics, data.catalog);
 
-    // Check off multiple items in source trip
     source.shoppingState[itemsBefore[0].key] = {
       checked: true,
       checkedQuantitySnapshot: itemsBefore[0].quantitySignature,
@@ -69,8 +172,8 @@ describe('V2 Ultra-Audit Edge Cases', () => {
     expect(cloned.id).not.toBe(source.id);
     expect(cloned.days.length).toBe(source.days.length);
     expect(cloned.extras.length).toBe(source.extras.length);
-    expect(cloned.days[1].almuerzo.ingredients.length).toBe(
-      source.days[1].almuerzo.ingredients.length
+    expect(cloned.days[0].almuerzo.ingredients.length).toBe(
+      source.days[0].almuerzo.ingredients.length
     );
     expect(cloned.shoppingState).toEqual({});
 
@@ -83,7 +186,6 @@ describe('V2 Ultra-Audit Edge Cases', () => {
     const data = createInitialAppData();
     const trip = data.trips[0];
 
-    // Turn off all basics first, then enable only Sal
     data.basics = data.basics.map((b) => ({
       ...b,
       needed: b.id === 'bas-sal',
@@ -94,7 +196,6 @@ describe('V2 Ultra-Audit Edge Cases', () => {
     expect(salItem).toBeDefined();
     expect(salItem?.category).toBe('Básicos de casa / Parrilla');
 
-    // Check off Sal in Compras
     const nextData = markHouseBasicPurchased(data, trip, 'bas-sal');
     const salBasicAfter = nextData.basics.find((b) => b.id === 'bas-sal');
     expect(salBasicAfter?.needed).toBe(false);
@@ -111,7 +212,7 @@ describe('V2 Ultra-Audit Edge Cases', () => {
     const data = createInitialAppData();
     const messyWhatsApp = `
 
-🛒 *Compras — Finde*
+🛒 *Compras — Semana*
 
 🥑 3 paltas (maduras)
 - 🍗 400g pollo

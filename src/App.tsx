@@ -258,7 +258,7 @@ export function App() {
 
   if (!appData || !activeTrip) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-[#F5F5F7] text-sm font-medium text-[#636366]">
+      <div className="flex min-h-dvh items-center justify-center bg-[#ECEAE4] text-sm font-medium text-[#575A55]">
         Cargando Menú Campo...
       </div>
     );
@@ -830,7 +830,7 @@ export function App() {
       : 'max-w-md md:max-w-3xl';
 
   return (
-    <div className="min-h-dvh bg-[#F5F5F7] text-[#111111]">
+    <div className="min-h-dvh bg-[#ECEAE4] text-[#1B1E1C]">
       <TopBar
         profile={profile}
         activeTab={activeTab}

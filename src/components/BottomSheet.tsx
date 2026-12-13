@@ -132,12 +132,12 @@ export function BottomSheet({
           <div className="min-w-0">
             <h2
               id={titleId}
-              className="truncate text-[17px] font-bold text-[#111111]"
+              className="truncate text-[17px] font-bold text-[#1B1E1C]"
             >
               {title}
             </h2>
             {subtitle && (
-              <p className="truncate text-xs font-medium text-[#636366] tabular-nums">
+              <p className="truncate text-xs font-medium text-[#575A55] tabular-nums">
                 {subtitle}
               </p>
             )}
@@ -146,7 +146,7 @@ export function BottomSheet({
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full bg-[#F5F5F7] text-[#636366] hover:text-[#111111] active:bg-black/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-2"
+            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full bg-[#F4F2EC] text-[#575A55] hover:text-[#1B1E1C] active:bg-black/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631] focus-visible:ring-offset-2"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>

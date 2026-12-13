@@ -98,7 +98,7 @@ export function RecipeSheet({
             setGeneralNoteInput(recipe?.generalNote ?? '');
             setEditing(false);
           }}
-          className="inline-flex min-h-[48px] flex-1 items-center justify-center rounded-xl bg-[#F5F5F7] px-4 text-sm font-semibold text-[#111111] active:bg-black/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+          className="inline-flex min-h-[48px] flex-1 items-center justify-center rounded-xl bg-[#F4F2EC] px-4 text-sm font-semibold text-[#1B1E1C] active:bg-black/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
         >
           Cancelar
         </button>
@@ -106,7 +106,7 @@ export function RecipeSheet({
       <button
         type="submit"
         form="recipe-edit-form"
-        className="inline-flex min-h-[48px] flex-[2] items-center justify-center gap-2 rounded-xl bg-[#0051D5] px-4 text-sm font-semibold text-white active:bg-[#0040AD] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-2"
+        className="inline-flex min-h-[48px] flex-[2] items-center justify-center gap-2 rounded-xl bg-[#1E5631] px-4 text-sm font-semibold text-white active:bg-[#164225] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631] focus-visible:ring-offset-2"
       >
         <Check className="h-4 w-4" aria-hidden="true" />
         Guardar receta
@@ -120,9 +120,9 @@ export function RecipeSheet({
         setGeneralNoteInput(recipe?.generalNote ?? '');
         setEditing(true);
       }}
-      className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#F5F5F7] text-sm font-semibold text-[#111111] active:bg-black/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+      className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#F4F2EC] text-sm font-semibold text-[#1B1E1C] active:bg-black/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
     >
-      <Pencil className="h-4 w-4 text-[#0051D5]" aria-hidden="true" />
+      <Pencil className="h-4 w-4 text-[#1E5631]" aria-hidden="true" />
       Editar pasos
     </button>
   ) : undefined;
@@ -140,9 +140,9 @@ export function RecipeSheet({
           <div>
             <label
               htmlFor="recipe-general-note"
-              className="block text-sm font-semibold text-[#111111]"
+              className="block text-sm font-semibold text-[#1B1E1C]"
             >
-              Nota previa <span className="font-normal text-[#636366]">(opc.)</span>
+              Nota previa <span className="font-normal text-[#575A55]">(opc.)</span>
             </label>
             <input
               id="recipe-general-note"
@@ -151,18 +151,18 @@ export function RecipeSheet({
               placeholder="Ej. Descongelar en refri 24 h antes..."
               value={generalNoteInput}
               onChange={(e) => setGeneralNoteInput(e.target.value)}
-              className="mt-1.5 min-h-[46px] w-full rounded-xl border border-black/10 bg-white px-3.5 text-base text-[#111111] placeholder:text-[#636366] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+              className="mt-1.5 min-h-[46px] w-full rounded-xl border border-black/10 bg-white px-3.5 text-base text-[#1B1E1C] placeholder:text-[#575A55] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
             />
           </div>
 
           <div>
             <label
               htmlFor="recipe-steps-textarea"
-              className="block text-sm font-semibold text-[#111111]"
+              className="block text-sm font-semibold text-[#1B1E1C]"
             >
               Pasos de preparación
             </label>
-            <p className="mt-0.5 text-xs text-[#636366]">
+            <p className="mt-0.5 text-xs text-[#575A55]">
               Escribe un paso por línea.
             </p>
             <textarea
@@ -171,22 +171,22 @@ export function RecipeSheet({
               placeholder="1. Sazonar..."
               value={stepsText}
               onChange={(e) => setStepsText(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-black/10 bg-white px-3.5 py-2.5 text-base leading-relaxed text-[#111111] placeholder:text-[#636366] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+              className="mt-1.5 w-full rounded-xl border border-black/10 bg-white px-3.5 py-2.5 text-base leading-relaxed text-[#1B1E1C] placeholder:text-[#575A55] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
             />
           </div>
         </form>
       ) : (
         <div className="space-y-4">
           {recipe?.generalNote && (
-            <div className="flex items-start gap-2.5 rounded-2xl bg-[#F5F5F7] px-3.5 py-3 text-xs leading-relaxed text-[#636366]">
-              <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#0051D5]" aria-hidden="true" />
+            <div className="flex items-start gap-2.5 rounded-2xl bg-[#F4F2EC] px-3.5 py-3 text-xs leading-relaxed text-[#575A55]">
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#1E5631]" aria-hidden="true" />
               <span>{recipe.generalNote}</span>
             </div>
           )}
 
           {ingredients.length > 0 && (
-            <div className="rounded-2xl bg-[#F5F5F7] p-3.5">
-              <p className="text-xs font-semibold uppercase tracking-wide text-[#636366]">
+            <div className="rounded-2xl bg-[#F4F2EC] p-3.5">
+              <p className="text-xs font-semibold uppercase tracking-wide text-[#575A55]">
                 Ingredientes ({ingredients.length})
               </p>
               <ul className="mt-2 divide-y divide-black/[0.06]">
@@ -197,17 +197,17 @@ export function RecipeSheet({
                       key={ing.id}
                       className="flex items-baseline justify-between gap-2 py-1.5 text-xs"
                     >
-                      <span className="font-medium text-[#111111]">
+                      <span className="font-medium text-[#1B1E1C]">
                         {ing.name}
                         {ing.note ? (
-                          <span className="font-normal text-[#636366]">
+                          <span className="font-normal text-[#575A55]">
                             {' '}
                             ({ing.note})
                           </span>
                         ) : null}
                       </span>
                       {qty && (
-                        <span className="shrink-0 font-semibold text-[#0051D5] tabular-nums">
+                        <span className="shrink-0 font-semibold text-[#1E5631] tabular-nums">
                           {qty}
                         </span>
                       )}
@@ -220,7 +220,7 @@ export function RecipeSheet({
 
           {hasSteps ? (
             <div>
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#636366]">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#575A55]">
                 Paso a paso ({recipe!.steps.length}) · Toca para tachar
               </p>
               <ol className="divide-y divide-black/[0.06] overflow-hidden rounded-2xl border border-black/[0.06] bg-white">
@@ -232,13 +232,13 @@ export function RecipeSheet({
                         type="button"
                         onClick={() => toggleStepDone(idx)}
                         aria-pressed={done}
-                        className="flex min-h-[50px] w-full items-start gap-3 px-3.5 py-3 text-left active:bg-black/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0051D5]"
+                        className="flex min-h-[50px] w-full items-start gap-3 px-3.5 py-3 text-left active:bg-black/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1E5631]"
                       >
                         <span
                           className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums transition ${
                             done
-                              ? 'bg-[#0051D5] text-white'
-                              : 'bg-[#F5F5F7] text-[#111111]'
+                              ? 'bg-[#1E5631] text-white'
+                              : 'bg-[#F4F2EC] text-[#1B1E1C]'
                           }`}
                         >
                           {done ? (
@@ -250,8 +250,8 @@ export function RecipeSheet({
                         <span
                           className={`flex-1 text-[15px] leading-relaxed ${
                             done
-                              ? 'text-[#636366] line-through'
-                              : 'text-[#111111]'
+                              ? 'text-[#575A55] line-through'
+                              : 'text-[#1B1E1C]'
                           }`}
                         >
                           {step}
@@ -263,37 +263,37 @@ export function RecipeSheet({
               </ol>
             </div>
           ) : (
-            <div className="rounded-2xl bg-[#F5F5F7] px-4 py-6 text-center">
-              <BookOpen className="mx-auto h-5 w-5 text-[#636366]" aria-hidden="true" />
-              <p className="mt-2 text-sm font-semibold text-[#111111]">
+            <div className="rounded-2xl bg-[#F4F2EC] px-4 py-6 text-center">
+              <BookOpen className="mx-auto h-5 w-5 text-[#575A55]" aria-hidden="true" />
+              <p className="mt-2 text-sm font-semibold text-[#1B1E1C]">
                 Sin pasos registrados aún
               </p>
-              <p className="mt-1 text-xs text-[#636366]">
+              <p className="mt-1 text-xs text-[#575A55]">
                 Puedes agregar pasos desde Editar.
               </p>
             </div>
           )}
 
           {recipe?.tips && recipe.tips.bullets.length > 0 && (
-            <div className="overflow-hidden rounded-2xl border border-black/[0.06] bg-[#F5F5F7]">
+            <div className="overflow-hidden rounded-2xl border border-black/[0.06] bg-[#F4F2EC]">
               <button
                 type="button"
                 aria-expanded={tipsExpanded}
                 onClick={() => setTipsExpanded((v) => !v)}
-                className="flex min-h-[48px] w-full items-center justify-between gap-2 px-4 py-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0051D5]"
+                className="flex min-h-[48px] w-full items-center justify-between gap-2 px-4 py-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1E5631]"
               >
-                <span className="text-xs font-bold uppercase tracking-wide text-[#111111]">
+                <span className="text-xs font-bold uppercase tracking-wide text-[#1B1E1C]">
                   {recipe.tips.title}
                 </span>
                 {tipsExpanded ? (
-                  <ChevronUp className="h-4 w-4 shrink-0 text-[#636366]" aria-hidden="true" />
+                  <ChevronUp className="h-4 w-4 shrink-0 text-[#575A55]" aria-hidden="true" />
                 ) : (
-                  <ChevronDown className="h-4 w-4 shrink-0 text-[#636366]" aria-hidden="true" />
+                  <ChevronDown className="h-4 w-4 shrink-0 text-[#575A55]" aria-hidden="true" />
                 )}
               </button>
 
               {tipsExpanded && (
-                <ul className="space-y-2.5 border-t border-black/[0.06] bg-white px-4 py-3 text-xs leading-relaxed text-[#636366]">
+                <ul className="space-y-2.5 border-t border-black/[0.06] bg-white px-4 py-3 text-xs leading-relaxed text-[#575A55]">
                   {recipe.tips.bullets.map((bullet, bIdx) => {
                     const colonIdx = bullet.indexOf(':');
                     const hasHeading = colonIdx > 0 && colonIdx < 45;
@@ -301,7 +301,7 @@ export function RecipeSheet({
                       <li key={bIdx}>
                         {hasHeading ? (
                           <>
-                            <span className="font-semibold text-[#111111]">
+                            <span className="font-semibold text-[#1B1E1C]">
                               {bullet.slice(0, colonIdx + 1)}
                             </span>
                             {bullet.slice(colonIdx + 1)}

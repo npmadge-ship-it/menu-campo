@@ -590,15 +590,15 @@ export function ViajeTab({
       className="scroll-mt-28 lg:sticky lg:top-[108px]"
     >
       <div className="mb-1.5 flex items-center justify-between px-1">
-        <h2 className="text-[13px] font-semibold uppercase tracking-wide text-[#636366]">
+        <h2 className="text-[13px] font-semibold uppercase tracking-wide text-[#575A55]">
           Extras del viaje
         </h2>
-        <span className="text-xs font-semibold text-[#636366] tabular-nums">
+        <span className="text-xs font-semibold text-[#575A55] tabular-nums">
           {activeTrip.extras.length}
         </span>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-black/[0.05] bg-white px-4 py-1">
+      <div className="overflow-hidden rounded-2xl border border-[#1B1E1C]/[0.08] bg-white shadow-[0_1px_2px_rgba(27,30,28,0.04)] px-4 py-1">
         {activeTrip.extras.length > 0 && (
           <AnimatedList>
             {activeTrip.extras.map((extra, idx) => {
@@ -614,28 +614,28 @@ export function ViajeTab({
                     onClick={() =>
                       setPickerTarget({ kind: 'extra', editing: extra })
                     }
-                    className="flex min-h-[44px] w-full items-center justify-between gap-3 py-2.5 text-left active:bg-black/[0.03] disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0051D5]"
+                    className="flex min-h-[44px] w-full items-center justify-between gap-3 py-2.5 text-left active:bg-black/[0.03] disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1E5631]"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-baseline gap-1.5">
-                        <span className="text-[15px] font-medium text-[#111111]">
+                        <span className="text-[15px] font-medium text-[#1B1E1C]">
                           {extra.name}
                         </span>
                         {extra.assignee !== 'Sin asignar' && (
-                          <span className="shrink-0 text-[11px] font-semibold uppercase text-[#636366]">
+                          <span className="shrink-0 text-[11px] font-semibold uppercase text-[#575A55]">
                             · {extra.assignee === 'Nicolás' ? 'N' : 'C'}
                           </span>
                         )}
                       </div>
                       {extra.note && (
-                        <p className="mt-0.5 line-clamp-2 text-xs text-[#636366]">
+                        <p className="mt-0.5 line-clamp-2 text-xs text-[#575A55]">
                           {extra.note}
                         </p>
                       )}
                     </div>
 
                     {qty && (
-                      <span className="shrink-0 whitespace-nowrap text-[14px] font-medium text-[#636366] tabular-nums">
+                      <span className="shrink-0 whitespace-nowrap text-[14px] font-medium text-[#575A55] tabular-nums">
                         {qty}
                       </span>
                     )}
@@ -657,7 +657,7 @@ export function ViajeTab({
             <button
               type="button"
               onClick={() => setPickerTarget({ kind: 'extra' })}
-              className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-[#0051D5] active:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+              className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-[#1E5631] active:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               Extra
@@ -671,15 +671,15 @@ export function ViajeTab({
   return (
     <div className="space-y-4">
       {shoppingMode && (
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-black/[0.05] bg-white px-4 py-3 text-sm text-[#111111]">
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#1B1E1C]/[0.08] bg-white shadow-[0_1px_2px_rgba(27,30,28,0.04)] px-4 py-3 text-sm text-[#1B1E1C]">
           <div className="flex items-center gap-2 font-medium">
-            <Lock className="h-4 w-4 shrink-0 text-[#0051D5]" aria-hidden="true" />
+            <Lock className="h-4 w-4 shrink-0 text-[#1E5631]" aria-hidden="true" />
             <span>Menú protegido en Modo Súper.</span>
           </div>
           <button
             type="button"
             onClick={onGoToCompras}
-            className="min-h-[44px] shrink-0 rounded-xl bg-[#0051D5] px-3.5 text-xs font-semibold text-white active:bg-[#0040AD] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-2"
+            className="min-h-[44px] shrink-0 rounded-xl bg-[#1E5631] px-3.5 text-xs font-semibold text-white active:bg-[#164225] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631] focus-visible:ring-offset-2"
           >
             Ir a Compras
           </button>
@@ -689,10 +689,10 @@ export function ViajeTab({
       {/* Ultra Clean Trip Header */}
       <section className="flex flex-wrap items-start justify-between gap-2 px-0.5">
         <div className="min-w-0 flex-1">
-          <h1 className="text-[22px] font-bold leading-tight text-[#111111]">
+          <h1 className="text-[22px] font-bold leading-tight text-[#1B1E1C]">
             {activeTrip.name}
           </h1>
-          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-medium text-[#636366] tabular-nums">
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-medium text-[#575A55] tabular-nums">
             <span className="inline-flex items-center gap-1">
               <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
               {formatDateRange(activeTrip.startDate, activeTrip.endDate)}
@@ -710,7 +710,7 @@ export function ViajeTab({
             <button
               type="button"
               onClick={onOpenAiPlanner}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-[#0051D5] hover:bg-[#0051D5]/8 active:bg-[#0051D5]/12 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-[#1E5631] hover:bg-[#1E5631]/8 active:bg-[#1E5631]/12 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
             >
               <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>Planear con texto</span>
@@ -721,7 +721,7 @@ export function ViajeTab({
             type="button"
             onClick={() => setTripDrawerOpen(true)}
             aria-label="Opciones del viaje"
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-black/[0.06] bg-white text-[#636366] hover:text-[#111111] active:bg-black/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-2"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-black/[0.06] bg-white text-[#575A55] hover:text-[#1B1E1C] active:bg-black/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631] focus-visible:ring-offset-2"
           >
             <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -730,27 +730,27 @@ export function ViajeTab({
 
       {/* Discreet collapsible general kitchen rule (e.g. chicken thawing) */}
       {activeTrip.generalNotes && activeTrip.generalNotes.length > 0 && (
-        <div className="overflow-hidden rounded-2xl border border-black/[0.05] bg-white">
+        <div className="overflow-hidden rounded-2xl border border-[#1B1E1C]/[0.08] bg-white shadow-[0_1px_2px_rgba(27,30,28,0.04)]">
           <button
             type="button"
             aria-expanded={generalNotesOpen}
             onClick={() => setGeneralNotesOpen((v) => !v)}
-            className="flex min-h-[44px] w-full items-center justify-between gap-2 px-4 py-2 text-left text-xs font-semibold text-[#636366] active:bg-black/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0051D5]"
+            className="flex min-h-[44px] w-full items-center justify-between gap-2 px-4 py-2 text-left text-xs font-semibold text-[#575A55] active:bg-black/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1E5631]"
           >
             <span className="inline-flex min-w-0 items-center gap-2">
-              <Info className="h-3.5 w-3.5 shrink-0 text-[#0051D5]" aria-hidden="true" />
-              <span className="truncate text-[#111111]">
+              <Info className="h-3.5 w-3.5 shrink-0 text-[#1E5631]" aria-hidden="true" />
+              <span className="truncate text-[#1B1E1C]">
                 Regla de cocina · Pechuga descongelada (24 h refri)
               </span>
             </span>
             {generalNotesOpen ? (
-              <ChevronUp className="h-4 w-4 shrink-0 text-[#636366]" aria-hidden="true" />
+              <ChevronUp className="h-4 w-4 shrink-0 text-[#575A55]" aria-hidden="true" />
             ) : (
-              <ChevronDown className="h-4 w-4 shrink-0 text-[#636366]" aria-hidden="true" />
+              <ChevronDown className="h-4 w-4 shrink-0 text-[#575A55]" aria-hidden="true" />
             )}
           </button>
           {generalNotesOpen && (
-            <div className="space-y-1.5 border-t border-black/[0.06] px-4 py-2.5 text-xs leading-relaxed text-[#636366]">
+            <div className="space-y-1.5 border-t border-black/[0.06] px-4 py-2.5 text-xs leading-relaxed text-[#575A55]">
               {activeTrip.generalNotes.map((note, idx) => (
                 <p key={idx}>{note}</p>
               ))}
@@ -760,7 +760,7 @@ export function ViajeTab({
       )}
 
       {/* Sticky horizontal day chips bar with scroll-spy + aria-current */}
-      <div className="sticky top-12 z-20 -mx-3 border-b border-black/[0.06] bg-[#F5F5F7]/92 px-3 py-1.5 backdrop-blur-md md:-mx-5 md:px-5">
+      <div className="sticky top-12 z-20 -mx-3 border-b border-black/[0.06] bg-[#ECEAE4]/94 px-3 py-1.5 backdrop-blur-md md:-mx-5 md:px-5">
         <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
           {activeTrip.days.map((day) => {
             const active = activeDayChip === day.date;
@@ -770,10 +770,10 @@ export function ViajeTab({
                 type="button"
                 aria-current={active ? 'true' : undefined}
                 onClick={() => scrollToSection(`day-${day.date}`, day.date)}
-                className={`min-h-[44px] shrink-0 rounded-full border px-3.5 text-xs font-semibold tabular-nums transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-1 ${
+                className={`min-h-[44px] shrink-0 rounded-full border px-3.5 text-xs font-semibold tabular-nums transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631] focus-visible:ring-offset-1 ${
                   active
-                    ? 'border-[#0051D5] bg-[#0051D5] text-white'
-                    : 'border-black/[0.06] bg-white text-[#636366] hover:text-[#111111] active:bg-black/[0.05]'
+                    ? 'border-[#1E5631] bg-[#1E5631] text-white'
+                    : 'border-black/[0.06] bg-white text-[#575A55] hover:text-[#1B1E1C] active:bg-black/[0.05]'
                 }`}
               >
                 {formatDayChip(day.date)}
@@ -784,10 +784,10 @@ export function ViajeTab({
             type="button"
             aria-current={activeDayChip === 'extras' ? 'true' : undefined}
             onClick={() => scrollToSection('trip-extras', 'extras')}
-            className={`min-h-[44px] shrink-0 rounded-full border px-3.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-1 lg:hidden ${
+            className={`min-h-[44px] shrink-0 rounded-full border px-3.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631] focus-visible:ring-offset-1 lg:hidden ${
               activeDayChip === 'extras'
-                ? 'border-[#0051D5] bg-[#0051D5] text-white'
-                : 'border-black/[0.06] bg-white text-[#636366] hover:text-[#111111] active:bg-black/[0.05]'
+                ? 'border-[#1E5631] bg-[#1E5631] text-white'
+                : 'border-black/[0.06] bg-white text-[#575A55] hover:text-[#1B1E1C] active:bg-black/[0.05]'
             }`}
           >
             Extras
@@ -810,18 +810,18 @@ export function ViajeTab({
                 data-day-section={day.date}
                 className="scroll-mt-28"
               >
-                <h2 className="mb-1.5 px-1 text-[13px] font-semibold uppercase tracking-wide text-[#636366]">
+                <h2 className="mb-1.5 px-1 text-[13px] font-semibold uppercase tracking-wide text-[#575A55]">
                   {formatDayHeading(day.date)}
                 </h2>
 
-                <div className="overflow-hidden rounded-2xl border border-black/[0.05] bg-white">
+                <div className="overflow-hidden rounded-2xl border border-[#1B1E1C]/[0.08] bg-white shadow-[0_1px_2px_rgba(27,30,28,0.04)]">
                   {prepTasks.length > 0 && (
-                    <div className="border-b border-black/[0.06] bg-[#F5F5F7]/75 px-4 py-2">
+                    <div className="border-b border-black/[0.06] bg-[#F4F2EC] px-4 py-2">
                       <div className="mb-0.5 flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#636366]">
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#575A55]">
                           Logística previa
                         </span>
-                        <span className="text-[11px] font-semibold text-[#636366] tabular-nums">
+                        <span className="text-[11px] font-semibold text-[#575A55] tabular-nums">
                           {prepDoneCount}/{prepTasks.length}
                         </span>
                       </div>
@@ -832,12 +832,12 @@ export function ViajeTab({
                               type="button"
                               aria-pressed={task.done}
                               onClick={() => handleTogglePrepTask(day.date, task.id)}
-                              className="flex min-h-[44px] w-full items-center gap-2.5 py-1.5 text-left active:bg-black/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0051D5]"
+                              className="flex min-h-[44px] w-full items-center gap-2.5 py-1.5 text-left active:bg-black/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1E5631]"
                             >
                               <span
                                 className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border-2 transition ${
                                   task.done
-                                    ? 'border-[#0051D5] bg-[#0051D5] text-white'
+                                    ? 'border-[#1E5631] bg-[#1E5631] text-white'
                                     : 'border-black/25 bg-white text-transparent'
                                 }`}
                               >
@@ -846,14 +846,14 @@ export function ViajeTab({
                               <span
                                 className={`flex-1 text-[13px] leading-snug ${
                                   task.done
-                                    ? 'text-[#636366] line-through'
-                                    : 'font-medium text-[#111111]'
+                                    ? 'text-[#575A55] line-through'
+                                    : 'font-medium text-[#1B1E1C]'
                                 }`}
                               >
                                 {task.text}
                               </span>
                               {task.timing && (
-                                <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-[#636366]">
+                                <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-[#575A55]">
                                   {task.timing}
                                 </span>
                               )}
@@ -881,11 +881,11 @@ export function ViajeTab({
                         {/* LINE 1: ALMUERZO / CENA + active tag | switch + ⋯ */}
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5">
-                            <span className="text-xs font-semibold uppercase tracking-wider text-[#636366]">
+                            <span className="text-xs font-semibold uppercase tracking-wider text-[#575A55]">
                               {label}
                             </span>
                             {meal.enabled && badge && (
-                              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-[#636366]">
+                              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-[#575A55]">
                                 {badge === 'Parrilla' && (
                                   <span
                                     className="h-1.5 w-1.5 rounded-full bg-[#D97706]"
@@ -914,11 +914,11 @@ export function ViajeTab({
                                     : undefined
                                 )
                               }
-                              className="inline-flex min-h-[44px] min-w-[50px] items-center justify-center rounded-xl disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+                              className="inline-flex min-h-[44px] min-w-[50px] items-center justify-center rounded-xl disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
                             >
                               <span
                                 className={`flex h-[26px] w-[44px] items-center rounded-full p-0.5 transition-colors ${
-                                  meal.enabled ? 'bg-[#0051D5]' : 'bg-black/15'
+                                  meal.enabled ? 'bg-[#1E5631]' : 'bg-black/15'
                                 }`}
                               >
                                 <span
@@ -936,7 +936,7 @@ export function ViajeTab({
                                   setMealMenuTarget({ dayDate: day.date, mealType })
                                 }
                                 aria-label={`Opciones de ${label} del ${formatDayHeading(day.date)}`}
-                                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#636366] hover:bg-black/[0.04] active:bg-black/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+                                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#575A55] hover:bg-black/[0.04] active:bg-black/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
                               >
                                 <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
                               </button>
@@ -948,7 +948,7 @@ export function ViajeTab({
                           <div>
                             {/* LINE 2: Dish title (plain non-editable text) + discreet 2p hit area */}
                             <div className="flex items-center justify-between gap-2">
-                              <p className="min-w-0 flex-1 text-[16px] font-semibold leading-snug text-[#111111]">
+                              <p className="min-w-0 flex-1 text-[16px] font-semibold leading-snug text-[#1B1E1C]">
                                 {description || (badge ? badge : 'Sin plato definido')}
                               </p>
 
@@ -959,9 +959,9 @@ export function ViajeTab({
                                   setMealMenuTarget({ dayDate: day.date, mealType })
                                 }
                                 aria-label={`Ajustar comensales (${meal.diners} personas)`}
-                                className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-end rounded-xl text-xs font-semibold text-[#636366] hover:text-[#111111] disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+                                className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-end rounded-xl text-xs font-semibold text-[#575A55] hover:text-[#1B1E1C] disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
                               >
-                                <span className="rounded-md bg-[#F5F5F7] px-2 py-1 tabular-nums">
+                                <span className="rounded-md bg-[#F4F2EC] px-2 py-1 tabular-nums">
                                   {meal.diners}p
                                 </span>
                               </button>
@@ -990,28 +990,28 @@ export function ViajeTab({
                                             editing: ing,
                                           })
                                         }
-                                        className="flex min-h-[44px] w-full items-center justify-between gap-3 py-2.5 text-left active:bg-black/[0.03] disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0051D5]"
+                                        className="flex min-h-[44px] w-full items-center justify-between gap-3 py-2.5 text-left active:bg-black/[0.03] disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1E5631]"
                                       >
                                         <div className="min-w-0 flex-1">
                                           <div className="flex items-baseline gap-1.5">
-                                            <span className="text-[15px] font-medium text-[#111111]">
+                                            <span className="text-[15px] font-medium text-[#1B1E1C]">
                                               {ing.name}
                                             </span>
                                             {ing.assignee !== 'Sin asignar' && (
-                                              <span className="shrink-0 text-[11px] font-semibold uppercase text-[#636366]">
+                                              <span className="shrink-0 text-[11px] font-semibold uppercase text-[#575A55]">
                                                 · {ing.assignee === 'Nicolás' ? 'N' : 'C'}
                                               </span>
                                             )}
                                           </div>
                                           {ing.note && (
-                                            <p className="mt-0.5 line-clamp-2 text-xs text-[#636366]">
+                                            <p className="mt-0.5 line-clamp-2 text-xs text-[#575A55]">
                                               {ing.note}
                                             </p>
                                           )}
                                         </div>
 
                                         {qty && (
-                                          <span className="shrink-0 whitespace-nowrap text-[14px] font-medium text-[#636366] tabular-nums">
+                                          <span className="shrink-0 whitespace-nowrap text-[14px] font-medium text-[#575A55] tabular-nums">
                                             {qty}
                                           </span>
                                         )}
@@ -1035,7 +1035,7 @@ export function ViajeTab({
                                         mealType,
                                       });
                                     }}
-                                    className="inline-flex min-h-[44px] items-center gap-1 text-sm font-semibold text-[#0051D5] active:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+                                    className="inline-flex min-h-[44px] items-center gap-1 text-sm font-semibold text-[#1E5631] active:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
                                   >
                                     <Plus className="h-4 w-4" aria-hidden="true" />
                                     Plato
@@ -1050,7 +1050,7 @@ export function ViajeTab({
                                         mealType,
                                       })
                                     }
-                                    className="inline-flex min-h-[44px] items-center gap-1 text-sm font-semibold text-[#0051D5] active:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+                                    className="inline-flex min-h-[44px] items-center gap-1 text-sm font-semibold text-[#1E5631] active:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
                                   >
                                     <Plus className="h-4 w-4" aria-hidden="true" />
                                     Ingrediente
@@ -1066,7 +1066,7 @@ export function ViajeTab({
                                         mealType,
                                       })
                                     }
-                                    className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-[#0051D5] tabular-nums active:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+                                    className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-[#1E5631] tabular-nums active:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
                                   >
                                     <BookOpen className="h-4 w-4" aria-hidden="true" />
                                     <span>Receta ({recipeStepCount})</span>
@@ -1083,7 +1083,7 @@ export function ViajeTab({
                                       mealType,
                                     })
                                   }
-                                  className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-[#0051D5] tabular-nums active:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+                                  className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-[#1E5631] tabular-nums active:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
                                 >
                                   <BookOpen className="h-4 w-4" aria-hidden="true" />
                                   <span>Ver receta ({recipeStepCount} pasos)</span>
@@ -1121,7 +1121,7 @@ export function ViajeTab({
             <div>
               <label
                 htmlFor="meal-desc-textarea"
-                className="block text-xs font-semibold uppercase tracking-wide text-[#636366]"
+                className="block text-xs font-semibold uppercase tracking-wide text-[#575A55]"
               >
                 Editar título del plato
               </label>
@@ -1142,13 +1142,13 @@ export function ViajeTab({
                     })
                   );
                 }}
-                className="mt-1.5 w-full resize-none rounded-xl border border-black/10 bg-white px-3.5 py-2.5 text-base text-[#111111] placeholder:text-[#636366] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+                className="mt-1.5 w-full resize-none rounded-xl border border-black/10 bg-white px-3.5 py-2.5 text-base text-[#1B1E1C] placeholder:text-[#575A55] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
               />
             </div>
 
             {/* Diners adjustment */}
-            <div className="flex items-center justify-between rounded-2xl bg-[#F5F5F7] px-4 py-2">
-              <span className="text-sm font-semibold text-[#111111]">
+            <div className="flex items-center justify-between rounded-2xl bg-[#F4F2EC] px-4 py-2">
+              <span className="text-sm font-semibold text-[#1B1E1C]">
                 Comensales
               </span>
               <div className="flex items-center gap-2">
@@ -1163,11 +1163,11 @@ export function ViajeTab({
                     )
                   }
                   aria-label="Reducir comensales"
-                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-black/[0.06] bg-white text-[#111111] disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-black/[0.06] bg-white text-[#1B1E1C] disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
                 >
                   <Minus className="h-4 w-4" aria-hidden="true" />
                 </button>
-                <span className="min-w-[36px] text-center text-base font-bold text-[#111111] tabular-nums">
+                <span className="min-w-[36px] text-center text-base font-bold text-[#1B1E1C] tabular-nums">
                   {activeMenuMeal.diners}
                 </span>
                 <button
@@ -1180,7 +1180,7 @@ export function ViajeTab({
                     )
                   }
                   aria-label="Aumentar comensales"
-                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-black/[0.06] bg-white text-[#111111] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-black/[0.06] bg-white text-[#1B1E1C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -1189,7 +1189,7 @@ export function ViajeTab({
 
             {/* Quick Tags */}
             <div>
-              <span className="block text-xs font-semibold uppercase tracking-wide text-[#636366]">
+              <span className="block text-xs font-semibold uppercase tracking-wide text-[#575A55]">
                 Etiqueta
               </span>
               <div className="mt-2 grid grid-cols-3 gap-2">
@@ -1214,10 +1214,10 @@ export function ViajeTab({
                           })
                         );
                       }}
-                      className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border px-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] ${
+                      className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border px-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631] ${
                         active
-                          ? 'border-[#0051D5] bg-[#0051D5] text-white'
-                          : 'border-black/[0.08] bg-white text-[#111111]'
+                          ? 'border-[#1E5631] bg-[#1E5631] text-white'
+                          : 'border-black/[0.08] bg-white text-[#1B1E1C]'
                       }`}
                     >
                       {quickTag === 'Parrilla' && !active && (
@@ -1242,9 +1242,9 @@ export function ViajeTab({
                   setMealMenuTarget(null);
                   setRecipeTarget(target);
                 }}
-                className="flex min-h-[48px] w-full items-center gap-3 rounded-xl bg-[#F5F5F7] px-4 text-sm font-semibold text-[#111111] active:bg-black/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+                className="flex min-h-[48px] w-full items-center gap-3 rounded-xl bg-[#F4F2EC] px-4 text-sm font-semibold text-[#1B1E1C] active:bg-black/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
               >
-                <BookOpen className="h-4 w-4 text-[#0051D5]" aria-hidden="true" />
+                <BookOpen className="h-4 w-4 text-[#1E5631]" aria-hidden="true" />
                 {activeMenuMeal.recipe?.steps.length
                   ? `Ver / editar receta (${activeMenuMeal.recipe.steps.length} pasos)`
                   : 'Agregar receta paso a paso'}
@@ -1269,9 +1269,9 @@ export function ViajeTab({
                     });
                     setComboNameInput(suggested);
                   }}
-                  className="flex min-h-[48px] w-full items-center gap-3 rounded-xl bg-[#F5F5F7] px-4 text-sm font-semibold text-[#111111] active:bg-black/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+                  className="flex min-h-[48px] w-full items-center gap-3 rounded-xl bg-[#F4F2EC] px-4 text-sm font-semibold text-[#1B1E1C] active:bg-black/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
                 >
-                  <BookmarkPlus className="h-4 w-4 text-[#0051D5]" aria-hidden="true" />
+                  <BookmarkPlus className="h-4 w-4 text-[#1E5631]" aria-hidden="true" />
                   Guardar como plato frecuente
                 </button>
               )}
@@ -1326,7 +1326,7 @@ export function ViajeTab({
         <div className="space-y-3">
           <div className="relative">
             <Search
-              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#636366]"
+              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#575A55]"
               aria-hidden="true"
             />
             <input
@@ -1335,12 +1335,12 @@ export function ViajeTab({
               onChange={(e) => setPresetQuery(e.target.value)}
               placeholder="Buscar plato..."
               aria-label="Buscar plato frecuente"
-              className="min-h-[46px] w-full rounded-xl border border-black/10 bg-white pl-10 pr-3.5 text-base text-[#111111] placeholder:text-[#636366] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+              className="min-h-[46px] w-full rounded-xl border border-black/10 bg-white pl-10 pr-3.5 text-base text-[#1B1E1C] placeholder:text-[#575A55] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
             />
           </div>
 
           {filteredPresetCombos.length === 0 ? (
-            <p className="py-6 text-center text-sm text-[#636366]">
+            <p className="py-6 text-center text-sm text-[#575A55]">
               No hay platos frecuentes que coincidan.
             </p>
           ) : (
@@ -1352,14 +1352,14 @@ export function ViajeTab({
                     <button
                       type="button"
                       onClick={() => handleApplyPresetDish(combo)}
-                      className="flex min-h-[52px] w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left hover:bg-[#F5F5F7] active:bg-black/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0051D5]"
+                      className="flex min-h-[52px] w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left hover:bg-[#F4F2EC] active:bg-black/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1E5631]"
                     >
                       <div className="min-w-0 flex-1">
-                        <p className="text-[15px] font-medium leading-snug text-[#111111]">
+                        <p className="text-[15px] font-medium leading-snug text-[#1B1E1C]">
                           {combo.name}
                         </p>
                         {combo.tag && (
-                          <span className="mt-0.5 inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-[#636366]">
+                          <span className="mt-0.5 inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-[#575A55]">
                             {combo.tag === 'Parrilla' && (
                               <span
                                 className="h-1.5 w-1.5 rounded-full bg-[#D97706]"
@@ -1371,11 +1371,11 @@ export function ViajeTab({
                         )}
                       </div>
                       <div className="shrink-0 text-right tabular-nums">
-                        <span className="block text-xs font-semibold text-[#636366]">
+                        <span className="block text-xs font-semibold text-[#575A55]">
                           {combo.items.length} ing.
                         </span>
                         {stepCount > 0 && (
-                          <span className="block text-[11px] font-semibold text-[#0051D5]">
+                          <span className="block text-[11px] font-semibold text-[#1E5631]">
                             {stepCount} pasos
                           </span>
                         )}
@@ -1425,23 +1425,23 @@ export function ViajeTab({
                   setActiveDayChip(trip.days[0]?.date ?? '');
                   setTripDrawerOpen(false);
                 }}
-                className={`flex min-h-[54px] w-full items-center justify-between rounded-2xl border px-4 py-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] ${
+                className={`flex min-h-[54px] w-full items-center justify-between rounded-2xl border px-4 py-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631] ${
                   isActive
-                    ? 'border-[#0051D5]/30 bg-[#0051D5]/8'
-                    : 'border-black/[0.06] bg-white active:bg-[#F5F5F7]'
+                    ? 'border-[#1E5631]/30 bg-[#1E5631]/8'
+                    : 'border-black/[0.06] bg-white active:bg-[#F4F2EC]'
                 }`}
               >
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-[#111111]">
+                  <p className="truncate text-sm font-semibold text-[#1B1E1C]">
                     {trip.name}
                   </p>
-                  <p className="text-xs text-[#636366] tabular-nums">
+                  <p className="text-xs text-[#575A55] tabular-nums">
                     {formatDateRange(trip.startDate, trip.endDate)} ·{' '}
                     {trip.days.length} días
                   </p>
                 </div>
                 {isActive && (
-                  <span className="shrink-0 rounded-full bg-[#0051D5] px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                  <span className="shrink-0 rounded-full bg-[#1E5631] px-2.5 py-0.5 text-[11px] font-semibold text-white">
                     Activo
                   </span>
                 )}
@@ -1455,9 +1455,9 @@ export function ViajeTab({
             <button
               type="button"
               onClick={openEditTripSheet}
-              className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#F5F5F7] px-4 text-sm font-semibold text-[#111111] active:bg-black/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+              className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#F4F2EC] px-4 text-sm font-semibold text-[#1B1E1C] active:bg-black/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
             >
-              <Pencil className="h-4 w-4 text-[#0051D5]" aria-hidden="true" />
+              <Pencil className="h-4 w-4 text-[#1E5631]" aria-hidden="true" />
               Editar viaje actual
             </button>
 
@@ -1467,7 +1467,7 @@ export function ViajeTab({
                 setTripDrawerOpen(false);
                 setNewTripOpen(true);
               }}
-              className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#0051D5] px-4 text-sm font-semibold text-white active:bg-[#0040AD] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-2"
+              className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#1E5631] px-4 text-sm font-semibold text-white active:bg-[#164225] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631] focus-visible:ring-offset-2"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               Nuevo viaje
@@ -1479,9 +1479,9 @@ export function ViajeTab({
                 onDuplicateTrip(activeTrip);
                 setTripDrawerOpen(false);
               }}
-              className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#F5F5F7] px-4 text-sm font-semibold text-[#111111] active:bg-black/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+              className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#F4F2EC] px-4 text-sm font-semibold text-[#1B1E1C] active:bg-black/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
             >
-              <Copy className="h-4 w-4 text-[#636366]" aria-hidden="true" />
+              <Copy className="h-4 w-4 text-[#575A55]" aria-hidden="true" />
               Duplicar viaje (sin tachados)
             </button>
 
@@ -1513,7 +1513,7 @@ export function ViajeTab({
           <button
             type="submit"
             form="edit-trip-form"
-            className="flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[#0051D5] text-sm font-semibold text-white active:bg-[#0040AD] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-2"
+            className="flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[#1E5631] text-sm font-semibold text-white active:bg-[#164225] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631] focus-visible:ring-offset-2"
           >
             Guardar cambios
           </button>
@@ -1523,7 +1523,7 @@ export function ViajeTab({
           <div>
             <label
               htmlFor="edit-trip-name-input"
-              className="block text-sm font-semibold text-[#111111]"
+              className="block text-sm font-semibold text-[#1B1E1C]"
             >
               Nombre del viaje
             </label>
@@ -1533,7 +1533,7 @@ export function ViajeTab({
               required
               value={editTripName}
               onChange={(e) => setEditTripName(e.target.value)}
-              className="mt-1.5 min-h-[48px] w-full rounded-xl border border-black/10 bg-white px-3.5 text-base text-[#111111] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+              className="mt-1.5 min-h-[48px] w-full rounded-xl border border-black/10 bg-white px-3.5 text-base text-[#1B1E1C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
             />
           </div>
 
@@ -1541,7 +1541,7 @@ export function ViajeTab({
             <div>
               <label
                 htmlFor="edit-trip-start-input"
-                className="block text-sm font-semibold text-[#111111]"
+                className="block text-sm font-semibold text-[#1B1E1C]"
               >
                 Inicio
               </label>
@@ -1555,13 +1555,13 @@ export function ViajeTab({
                   setEditTripStart(nextStart);
                   if (nextStart > editTripEnd) setEditTripEnd(nextStart);
                 }}
-                className="mt-1.5 min-h-[48px] w-full rounded-xl border border-black/10 bg-white px-2.5 text-base text-[#111111] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+                className="mt-1.5 min-h-[48px] w-full rounded-xl border border-black/10 bg-white px-2.5 text-base text-[#1B1E1C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
               />
             </div>
             <div>
               <label
                 htmlFor="edit-trip-end-input"
-                className="block text-sm font-semibold text-[#111111]"
+                className="block text-sm font-semibold text-[#1B1E1C]"
               >
                 Fin
               </label>
@@ -1572,32 +1572,32 @@ export function ViajeTab({
                 min={editTripStart}
                 value={editTripEnd}
                 onChange={(e) => setEditTripEnd(e.target.value)}
-                className="mt-1.5 min-h-[48px] w-full rounded-xl border border-black/10 bg-white px-2.5 text-base text-[#111111] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+                className="mt-1.5 min-h-[48px] w-full rounded-xl border border-black/10 bg-white px-2.5 text-base text-[#1B1E1C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
               />
             </div>
           </div>
 
           <div>
-            <span className="block text-sm font-semibold text-[#111111]">
+            <span className="block text-sm font-semibold text-[#1B1E1C]">
               Comensales por defecto
             </span>
-            <div className="mt-1.5 inline-flex items-center rounded-xl border border-black/[0.08] bg-[#F5F5F7]">
+            <div className="mt-1.5 inline-flex items-center rounded-xl border border-black/[0.08] bg-[#F4F2EC]">
               <button
                 type="button"
                 onClick={() => setEditTripDiners((d) => Math.max(1, d - 1))}
                 aria-label="Restar comensal"
-                className="inline-flex min-h-[46px] min-w-[46px] items-center justify-center rounded-l-xl text-[#111111] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+                className="inline-flex min-h-[46px] min-w-[46px] items-center justify-center rounded-l-xl text-[#1B1E1C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
               >
                 <Minus className="h-4 w-4" aria-hidden="true" />
               </button>
-              <span className="min-w-[44px] text-center text-base font-bold text-[#111111] tabular-nums">
+              <span className="min-w-[44px] text-center text-base font-bold text-[#1B1E1C] tabular-nums">
                 {editTripDiners}
               </span>
               <button
                 type="button"
                 onClick={() => setEditTripDiners((d) => Math.min(30, d + 1))}
                 aria-label="Sumar comensal"
-                className="inline-flex min-h-[46px] min-w-[46px] items-center justify-center rounded-r-xl text-[#111111] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+                className="inline-flex min-h-[46px] min-w-[46px] items-center justify-center rounded-r-xl text-[#1B1E1C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -1615,7 +1615,7 @@ export function ViajeTab({
           <button
             type="submit"
             form="new-trip-form"
-            className="flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[#0051D5] text-sm font-semibold text-white active:bg-[#0040AD] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-2"
+            className="flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[#1E5631] text-sm font-semibold text-white active:bg-[#164225] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631] focus-visible:ring-offset-2"
           >
             Crear viaje
           </button>
@@ -1625,7 +1625,7 @@ export function ViajeTab({
           <div>
             <label
               htmlFor="trip-name-input"
-              className="block text-sm font-semibold text-[#111111]"
+              className="block text-sm font-semibold text-[#1B1E1C]"
             >
               Nombre del viaje
             </label>
@@ -1636,7 +1636,7 @@ export function ViajeTab({
               placeholder="Ej. Finde largo enero"
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
-              className="mt-1.5 min-h-[48px] w-full rounded-xl border border-black/10 bg-white px-3.5 text-base text-[#111111] placeholder:text-[#636366] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+              className="mt-1.5 min-h-[48px] w-full rounded-xl border border-black/10 bg-white px-3.5 text-base text-[#1B1E1C] placeholder:text-[#575A55] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
             />
           </div>
 
@@ -1644,7 +1644,7 @@ export function ViajeTab({
             <div>
               <label
                 htmlFor="trip-start-input"
-                className="block text-sm font-semibold text-[#111111]"
+                className="block text-sm font-semibold text-[#1B1E1C]"
               >
                 Inicio
               </label>
@@ -1657,13 +1657,13 @@ export function ViajeTab({
                   setNewStart(e.target.value);
                   if (e.target.value > newEnd) setNewEnd(e.target.value);
                 }}
-                className="mt-1.5 min-h-[48px] w-full rounded-xl border border-black/10 bg-white px-2.5 text-base text-[#111111] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+                className="mt-1.5 min-h-[48px] w-full rounded-xl border border-black/10 bg-white px-2.5 text-base text-[#1B1E1C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
               />
             </div>
             <div>
               <label
                 htmlFor="trip-end-input"
-                className="block text-sm font-semibold text-[#111111]"
+                className="block text-sm font-semibold text-[#1B1E1C]"
               >
                 Fin
               </label>
@@ -1674,32 +1674,32 @@ export function ViajeTab({
                 min={newStart}
                 value={newEnd}
                 onChange={(e) => setNewEnd(e.target.value)}
-                className="mt-1.5 min-h-[48px] w-full rounded-xl border border-black/10 bg-white px-2.5 text-base text-[#111111] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+                className="mt-1.5 min-h-[48px] w-full rounded-xl border border-black/10 bg-white px-2.5 text-base text-[#1B1E1C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
               />
             </div>
           </div>
 
           <div>
-            <span className="block text-sm font-semibold text-[#111111]">
+            <span className="block text-sm font-semibold text-[#1B1E1C]">
               Comensales por defecto
             </span>
-            <div className="mt-1.5 inline-flex items-center rounded-xl border border-black/[0.08] bg-[#F5F5F7]">
+            <div className="mt-1.5 inline-flex items-center rounded-xl border border-black/[0.08] bg-[#F4F2EC]">
               <button
                 type="button"
                 onClick={() => setNewDiners((d) => Math.max(1, d - 1))}
                 aria-label="Restar comensal"
-                className="inline-flex min-h-[46px] min-w-[46px] items-center justify-center rounded-l-xl text-[#111111] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+                className="inline-flex min-h-[46px] min-w-[46px] items-center justify-center rounded-l-xl text-[#1B1E1C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
               >
                 <Minus className="h-4 w-4" aria-hidden="true" />
               </button>
-              <span className="min-w-[44px] text-center text-base font-bold text-[#111111] tabular-nums">
+              <span className="min-w-[44px] text-center text-base font-bold text-[#1B1E1C] tabular-nums">
                 {newDiners}
               </span>
               <button
                 type="button"
                 onClick={() => setNewDiners((d) => Math.min(30, d + 1))}
                 aria-label="Sumar comensal"
-                className="inline-flex min-h-[46px] min-w-[46px] items-center justify-center rounded-r-xl text-[#111111] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+                className="inline-flex min-h-[46px] min-w-[46px] items-center justify-center rounded-r-xl text-[#1B1E1C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -1718,7 +1718,7 @@ export function ViajeTab({
             <button
               type="submit"
               form="save-combo-form"
-              className="flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[#0051D5] text-sm font-semibold text-white active:bg-[#0040AD] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-2"
+              className="flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[#1E5631] text-sm font-semibold text-white active:bg-[#164225] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631] focus-visible:ring-offset-2"
             >
               Guardar plato
             </button>
@@ -1734,7 +1734,7 @@ export function ViajeTab({
             <div>
               <label
                 htmlFor="combo-name-input"
-                className="block text-sm font-semibold text-[#111111]"
+                className="block text-sm font-semibold text-[#1B1E1C]"
               >
                 Nombre del plato
               </label>
@@ -1745,10 +1745,10 @@ export function ViajeTab({
                 placeholder={saveComboTarget.suggestedName}
                 value={comboNameInput}
                 onChange={(e) => setComboNameInput(e.target.value)}
-                className="mt-1.5 min-h-[48px] w-full rounded-xl border border-black/10 bg-white px-3.5 text-base text-[#111111] placeholder:text-[#636366] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+                className="mt-1.5 min-h-[48px] w-full rounded-xl border border-black/10 bg-white px-3.5 text-base text-[#1B1E1C] placeholder:text-[#575A55] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
               />
             </div>
-            <p className="text-xs text-[#636366]">
+            <p className="text-xs text-[#575A55]">
               Guardará {saveComboTarget.items.length} ingredientes (base {saveComboTarget.baseDiners}p)
               {saveComboTarget.recipe?.steps.length
                 ? ` y su receta (${saveComboTarget.recipe.steps.length} pasos)`

@@ -243,20 +243,20 @@ export function CommandPalette({
       contentClassName="fixed left-1/2 top-[12vh] z-50 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 overflow-hidden rounded-2xl border border-black/[0.08] bg-white shadow-2xl"
     >
       <div className="flex items-center gap-2.5 border-b border-black/[0.06] px-4 py-3">
-        <Search className="h-4 w-4 shrink-0 text-[#636366]" aria-hidden="true" />
+        <Search className="h-4 w-4 shrink-0 text-[#575A55]" aria-hidden="true" />
         <Command.Input
           value={query}
           onValueChange={setQuery}
           placeholder='Escribe "400g pollo" o busca una acción...'
-          className="w-full bg-transparent text-base text-[#111111] placeholder:text-[#636366] focus:outline-none"
+          className="w-full bg-transparent text-base text-[#1B1E1C] placeholder:text-[#575A55] focus:outline-none"
         />
-        <kbd className="hidden rounded-md border border-black/10 bg-[#F5F5F7] px-1.5 py-0.5 text-[11px] font-semibold text-[#636366] sm:inline-block">
+        <kbd className="hidden rounded-md border border-black/10 bg-[#F4F2EC] px-1.5 py-0.5 text-[11px] font-semibold text-[#575A55] sm:inline-block">
           ESC
         </kbd>
       </div>
 
       <Command.List className="max-h-[60vh] overflow-y-auto p-2">
-        <Command.Empty className="py-8 text-center text-sm text-[#636366]">
+        <Command.Empty className="py-8 text-center text-sm text-[#575A55]">
           Sin resultados para &ldquo;{query}&rdquo;
         </Command.Empty>
 
@@ -264,7 +264,7 @@ export function CommandPalette({
         {parsed && (
           <Command.Group
             heading="Agregar rápido"
-            className="mb-2 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-[#636366]"
+            className="mb-2 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-[#575A55]"
           >
             <Command.Item
               value={`add-compras-${parsedSummary}`}
@@ -273,15 +273,15 @@ export function CommandPalette({
                   onQuickAddToCompras(parsedToIngredientEntry(parsed))
                 )
               }
-              className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm text-[#111111] aria-selected:bg-[#0051D5]/10 aria-selected:text-[#0051D5]"
+              className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm text-[#1B1E1C] aria-selected:bg-[#1E5631]/10 aria-selected:text-[#1E5631]"
             >
               <span className="flex min-w-0 items-center gap-2.5">
-                <ShoppingCart className="h-4 w-4 shrink-0 text-[#0051D5]" aria-hidden="true" />
+                <ShoppingCart className="h-4 w-4 shrink-0 text-[#1E5631]" aria-hidden="true" />
                 <span className="truncate font-semibold tabular-nums">
                   Agregar a Compras: {parsedSummary}
                 </span>
               </span>
-              <span className="shrink-0 text-xs text-[#636366]">
+              <span className="shrink-0 text-xs text-[#575A55]">
                 {parsed.category}
               </span>
             </Command.Item>
@@ -294,10 +294,10 @@ export function CommandPalette({
                     onQuickAddToExtras(parsedToIngredientEntry(parsed))
                   )
                 }
-                className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm text-[#111111] aria-selected:bg-[#0051D5]/10 aria-selected:text-[#0051D5]"
+                className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm text-[#1B1E1C] aria-selected:bg-[#1E5631]/10 aria-selected:text-[#1E5631]"
               >
                 <span className="flex min-w-0 items-center gap-2.5">
-                  <Plus className="h-4 w-4 shrink-0 text-[#0051D5]" aria-hidden="true" />
+                  <Plus className="h-4 w-4 shrink-0 text-[#1E5631]" aria-hidden="true" />
                   <span className="truncate font-medium tabular-nums">
                     Agregar a Extras del viaje: {parsedSummary}
                   </span>
@@ -319,9 +319,9 @@ export function CommandPalette({
                       )
                     )
                   }
-                  className="flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-[#111111] aria-selected:bg-[#0051D5]/10 aria-selected:text-[#0051D5]"
+                  className="flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-[#1B1E1C] aria-selected:bg-[#1E5631]/10 aria-selected:text-[#1E5631]"
                 >
-                  <Utensils className="h-4 w-4 shrink-0 text-[#636366]" aria-hidden="true" />
+                  <Utensils className="h-4 w-4 shrink-0 text-[#575A55]" aria-hidden="true" />
                   <span className="truncate tabular-nums">
                     Agregar a <strong>{slot.label}</strong>: {parsedSummary}
                   </span>
@@ -334,7 +334,7 @@ export function CommandPalette({
         {catalogSuggestions.length > 0 && (
           <Command.Group
             heading="Catálogo"
-            className="mb-2 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-[#636366]"
+            className="mb-2 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-[#575A55]"
           >
             {catalogSuggestions.map((item) => (
               <Command.Item
@@ -363,13 +363,13 @@ export function CommandPalette({
                   });
                   closeAndRun(() => onQuickAddToCompras(entry));
                 }}
-                className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm text-[#111111] aria-selected:bg-[#F5F5F7]"
+                className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm text-[#1B1E1C] aria-selected:bg-[#F4F2EC]"
               >
                 <span className="flex items-center gap-2">
-                  <Plus className="h-3.5 w-3.5 text-[#0051D5]" aria-hidden="true" />
+                  <Plus className="h-3.5 w-3.5 text-[#1E5631]" aria-hidden="true" />
                   <span>{item.name}</span>
                 </span>
-                <span className="text-xs text-[#636366]">
+                <span className="text-xs text-[#575A55]">
                   {item.category} · {item.defaultUnit}
                 </span>
               </Command.Item>
@@ -381,7 +381,7 @@ export function CommandPalette({
         {visibleActions.length > 0 && (
           <Command.Group
             heading="Acciones"
-            className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-[#636366]"
+            className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-[#575A55]"
           >
             {visibleActions.map((action) => {
               const Icon = action.icon;
@@ -390,9 +390,9 @@ export function CommandPalette({
                   key={action.id}
                   value={action.id}
                   onSelect={() => closeAndRun(action.run)}
-                  className="flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-[#111111] aria-selected:bg-[#0051D5]/10 aria-selected:text-[#0051D5]"
+                  className="flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-[#1B1E1C] aria-selected:bg-[#1E5631]/10 aria-selected:text-[#1E5631]"
                 >
-                  <Icon className="h-4 w-4 shrink-0 text-[#636366]" aria-hidden="true" />
+                  <Icon className="h-4 w-4 shrink-0 text-[#575A55]" aria-hidden="true" />
                   <span>{action.label}</span>
                 </Command.Item>
               );

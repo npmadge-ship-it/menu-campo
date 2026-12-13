@@ -3,8 +3,8 @@
 @layer base {
   html,
   body {
-    background-color: #f5f5f7;
-    color: #111111;
+    background-color: #eceae4;
+    color: #1B1E1C;
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
     -webkit-tap-highlight-color: transparent;
     overflow-x: clip;
@@ -23,7 +23,7 @@
   select:focus-visible,
   textarea:focus-visible,
   [tabindex]:focus-visible {
-    outline: 2px solid #0051d5;
+    outline: 2px solid #1e5631;
     outline-offset: 2px;
   }
 }

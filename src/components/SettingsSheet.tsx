@@ -61,8 +61,8 @@ export function SettingsSheet({
         label: 'Modo local (sin sync)',
         description:
           'Los cambios se guardan solo en este dispositivo. Cuando actives la sincronización en la nube, Nicolás y Carmina verán los cambios al instante.',
-        badgeClass: 'bg-[#F5F5F7] text-[#111111]',
-        icon: <HardDrive className="h-4 w-4 text-[#636366]" aria-hidden="true" />,
+        badgeClass: 'bg-[#F4F2EC] text-[#1B1E1C]',
+        icon: <HardDrive className="h-4 w-4 text-[#575A55]" aria-hidden="true" />,
       };
     }
     if (syncStatus === 'offline') {
@@ -86,8 +86,8 @@ export function SettingsSheet({
     return {
       label: syncStatus === 'connecting' ? 'Conectando...' : 'Sync en tiempo real activo',
       description: 'Conectado en tiempo real con caché offline habilitada.',
-      badgeClass: 'bg-[#0051D5]/10 text-[#0051D5]',
-      icon: <Cloud className="h-4 w-4 text-[#0051D5]" aria-hidden="true" />,
+      badgeClass: 'bg-[#1E5631]/10 text-[#1E5631]',
+      icon: <Cloud className="h-4 w-4 text-[#1E5631]" aria-hidden="true" />,
     };
   })();
 
@@ -120,9 +120,9 @@ export function SettingsSheet({
     <BottomSheet open={open} title="Ajustes" onClose={onClose}>
       <div className="space-y-5">
         {/* Sync Status */}
-        <section className="rounded-2xl bg-[#F5F5F7] p-4">
+        <section className="rounded-2xl bg-[#F4F2EC] p-4">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wide text-[#636366]">
+            <span className="text-xs font-semibold uppercase tracking-wide text-[#575A55]">
               Sincronización
             </span>
             <span
@@ -132,17 +132,17 @@ export function SettingsSheet({
               {statusMeta.label}
             </span>
           </div>
-          <p className="mt-2 text-xs leading-relaxed text-[#636366]">
+          <p className="mt-2 text-xs leading-relaxed text-[#575A55]">
             {statusMeta.description}
           </p>
         </section>
 
         {/* Asistente de menú (Gemini) */}
-        <section className="space-y-2.5 rounded-2xl bg-[#F5F5F7] p-4">
+        <section className="space-y-2.5 rounded-2xl bg-[#F4F2EC] p-4">
           <div className="flex items-center justify-between gap-2">
             <label
               htmlFor="gemini-api-key-input"
-              className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[#636366]"
+              className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[#575A55]"
             >
               <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
               Asistente de menú (Gemini)
@@ -151,7 +151,7 @@ export function SettingsSheet({
               href="https://aistudio.google.com/apikey"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-[36px] items-center gap-1 text-xs font-semibold text-[#0051D5] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-2"
+              className="inline-flex min-h-[36px] items-center gap-1 text-xs font-semibold text-[#1E5631] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631] focus-visible:ring-offset-2"
             >
               Obtener clave gratis
               <ExternalLink className="h-3 w-3" aria-hidden="true" />
@@ -166,10 +166,10 @@ export function SettingsSheet({
             placeholder="Pega tu clave de Google AI Studio..."
             value={geminiKey}
             onChange={(e) => handleSaveKeyInput(e.target.value)}
-            className="min-h-[46px] w-full rounded-xl border border-black/10 bg-white px-3.5 text-base text-[#111111] placeholder:text-[#636366] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+            className="min-h-[46px] w-full rounded-xl border border-black/10 bg-white px-3.5 text-base text-[#1B1E1C] placeholder:text-[#575A55] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
           />
 
-          <p className="text-xs leading-relaxed text-[#636366]">
+          <p className="text-xs leading-relaxed text-[#575A55]">
             Se guarda solo en este dispositivo (cada uno la pega una vez). Nunca se sube a la nube.
           </p>
 
@@ -178,7 +178,7 @@ export function SettingsSheet({
               type="button"
               disabled={!geminiKey.trim() || testingKey}
               onClick={() => void handleTestKey()}
-              className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#0051D5] px-3 text-xs font-semibold text-white active:bg-[#0040AD] disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-2"
+              className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#1E5631] px-3 text-xs font-semibold text-white active:bg-[#164225] disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631] focus-visible:ring-offset-2"
             >
               {testingKey ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -192,9 +192,9 @@ export function SettingsSheet({
               type="button"
               disabled={!geminiKey.trim()}
               onClick={handleClearKey}
-              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-white px-3.5 text-xs font-semibold text-[#111111] active:bg-black/5 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-2"
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-white px-3.5 text-xs font-semibold text-[#1B1E1C] active:bg-black/5 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631] focus-visible:ring-offset-2"
             >
-              <Trash2 className="h-4 w-4 text-[#636366]" aria-hidden="true" />
+              <Trash2 className="h-4 w-4 text-[#575A55]" aria-hidden="true" />
               Borrar clave
             </button>
           </div>
@@ -219,7 +219,7 @@ export function SettingsSheet({
 
         {/* Profile */}
         <section>
-          <p className="text-xs font-semibold uppercase tracking-wide text-[#636366]">
+          <p className="text-xs font-semibold uppercase tracking-wide text-[#575A55]">
             Perfil en este dispositivo
           </p>
           <div className="mt-2 grid grid-cols-2 gap-2">
@@ -230,10 +230,10 @@ export function SettingsSheet({
                   key={name}
                   type="button"
                   onClick={() => onSelectProfile(name)}
-                  className={`flex min-h-[46px] items-center justify-center gap-2 rounded-xl text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-2 ${
+                  className={`flex min-h-[46px] items-center justify-center gap-2 rounded-xl text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631] focus-visible:ring-offset-2 ${
                     active
-                      ? 'bg-[#0051D5] text-white'
-                      : 'bg-[#F5F5F7] text-[#111111] active:bg-black/10'
+                      ? 'bg-[#1E5631] text-white'
+                      : 'bg-[#F4F2EC] text-[#1B1E1C] active:bg-black/10'
                   }`}
                 >
                   <User className="h-4 w-4" aria-hidden="true" />
@@ -252,9 +252,9 @@ export function SettingsSheet({
               onClose();
               onLockPin();
             }}
-            className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#F5F5F7] px-4 text-sm font-semibold text-[#111111] active:bg-black/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-2"
+            className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#F4F2EC] px-4 text-sm font-semibold text-[#1B1E1C] active:bg-black/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631] focus-visible:ring-offset-2"
           >
-            <Lock className="h-4 w-4 text-[#636366]" aria-hidden="true" />
+            <Lock className="h-4 w-4 text-[#575A55]" aria-hidden="true" />
             Bloquear con PIN ahora
           </button>
 
@@ -264,7 +264,7 @@ export function SettingsSheet({
               onClose();
               onRequestReset();
             }}
-            className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-red-50 px-4 text-sm font-semibold text-red-700 active:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-2"
+            className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-red-50 px-4 text-sm font-semibold text-red-700 active:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631] focus-visible:ring-offset-2"
           >
             <RotateCcw className="h-4 w-4" aria-hidden="true" />
             Restaurar menú de ejemplo

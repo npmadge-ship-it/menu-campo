@@ -34,7 +34,7 @@ export function BottomNav({
   return (
     <nav
       aria-label="Navegación inferior"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-black/[0.06] bg-white/95 backdrop-blur-md safe-bottom md:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-[#1B1E1C]/[0.09] bg-[#FAF9F5]/95 backdrop-blur-md safe-bottom md:hidden"
     >
       <div className="mx-auto grid max-w-md grid-cols-3 px-2 pt-1">
         {tabs.map((tab) => {
@@ -46,10 +46,10 @@ export function BottomNav({
               type="button"
               onClick={() => onSelectTab(tab.id)}
               aria-current={active ? 'page' : undefined}
-              className={`relative flex min-h-[50px] flex-col items-center justify-center gap-0.5 rounded-xl transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-2 ${
+              className={`relative flex min-h-[50px] flex-col items-center justify-center gap-0.5 rounded-xl transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631] focus-visible:ring-offset-2 ${
                 active
-                  ? 'font-semibold text-[#0051D5]'
-                  : 'font-medium text-[#636366] active:bg-black/[0.04]'
+                  ? 'font-semibold text-[#1E5631]'
+                  : 'font-medium text-[#575A55] active:bg-black/[0.04]'
               }`}
             >
               <span className="relative">
@@ -59,7 +59,7 @@ export function BottomNav({
                   aria-hidden="true"
                 />
                 {tab.badge !== undefined && (
-                  <span className="absolute -right-3.5 -top-1.5 flex h-4 min-w-[17px] items-center justify-center rounded-full bg-[#0051D5] px-1 text-[10px] font-bold text-white tabular-nums">
+                  <span className="absolute -right-3.5 -top-1.5 flex h-4 min-w-[17px] items-center justify-center rounded-full bg-[#1E5631] px-1 text-[10px] font-bold text-white tabular-nums">
                     {tab.badge > 99 ? '99+' : tab.badge}
                   </span>
                 )}

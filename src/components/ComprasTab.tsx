@@ -325,14 +325,14 @@ export function ComprasTab({
             type="button"
             onClick={() => onToggleCheck(item)}
             aria-pressed={item.checked}
-            className="flex min-h-[50px] min-w-0 flex-1 items-center gap-2 py-2.5 pl-1.5 pr-1 text-left active:bg-black/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0051D5]"
+            className="flex min-h-[50px] min-w-0 flex-1 items-center gap-2 py-2.5 pl-1.5 pr-1 text-left active:bg-black/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1E5631]"
           >
             {/* 44x44 touch container for 22px circular checkbox */}
             <span className="flex h-11 w-11 shrink-0 items-center justify-center">
               <span
                 className={`flex h-[22px] w-[22px] items-center justify-center rounded-full border-2 transition ${
                   item.checked
-                    ? 'border-[#0051D5] bg-[#0051D5] text-white'
+                    ? 'border-[#1E5631] bg-[#1E5631] text-white'
                     : 'border-black/25 bg-white text-transparent'
                 }`}
               >
@@ -346,15 +346,15 @@ export function ComprasTab({
                 <span
                   className={`line-clamp-2 text-[15px] font-medium leading-snug ${
                     item.checked
-                      ? 'text-[#636366] line-through'
-                      : 'text-[#111111]'
+                      ? 'text-[#575A55] line-through'
+                      : 'text-[#1B1E1C]'
                   }`}
                 >
                   {item.name}
                 </span>
 
                 {item.assignee !== 'Sin asignar' && (
-                  <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-[#636366]">
+                  <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-[#575A55]">
                     · {item.assignee === 'Nicolás' ? 'N' : 'C'}
                   </span>
                 )}
@@ -375,19 +375,19 @@ export function ComprasTab({
               )}
 
               {item.inHouseZero ? (
-                <p className="mt-0.5 text-xs text-[#636366]">
+                <p className="mt-0.5 text-xs text-[#575A55]">
                   Ya en casa · S/ 0
                 </p>
               ) : showFormatHint && item.note ? (
-                <p className="mt-0.5 line-clamp-2 text-xs text-[#636366]">
+                <p className="mt-0.5 line-clamp-2 text-xs text-[#575A55]">
                   Compra: {item.purchaseFormat} · {item.note}
                 </p>
               ) : showFormatHint ? (
-                <p className="mt-0.5 line-clamp-1 text-xs text-[#636366]">
+                <p className="mt-0.5 line-clamp-1 text-xs text-[#575A55]">
                   Compra: {item.purchaseFormat}
                 </p>
               ) : item.note ? (
-                <p className="mt-0.5 line-clamp-2 text-xs text-[#636366]">
+                <p className="mt-0.5 line-clamp-2 text-xs text-[#575A55]">
                   {item.note}
                 </p>
               ) : null}
@@ -400,8 +400,8 @@ export function ComprasTab({
                   <span
                     className={`block whitespace-nowrap text-[15px] font-semibold leading-tight ${
                       item.checked || item.inHouseZero
-                        ? 'text-[#636366] line-through'
-                        : 'text-[#0051D5]'
+                        ? 'text-[#575A55] line-through'
+                        : 'text-[#1E5631]'
                     }`}
                   >
                     {item.displayQuantity}
@@ -409,14 +409,14 @@ export function ComprasTab({
                 )}
 
                 {item.inHouseZero ? (
-                  <span className="mt-0.5 block whitespace-nowrap text-[12px] font-medium text-[#636366]">
+                  <span className="mt-0.5 block whitespace-nowrap text-[12px] font-medium text-[#575A55]">
                     S/ 0.00
                   </span>
                 ) : hasActual ? (
                   <span
                     className={`mt-0.5 block whitespace-nowrap text-[12px] font-semibold ${
                       item.checked
-                        ? 'text-[#636366]'
+                        ? 'text-[#575A55]'
                         : priceOver
                           ? 'text-[#B45309]'
                           : 'text-[#15803D]'
@@ -425,7 +425,7 @@ export function ComprasTab({
                     {formatSoles(item.actualPrice!)}
                   </span>
                 ) : hasEstimated ? (
-                  <span className="mt-0.5 block whitespace-nowrap text-[12px] font-medium text-[#636366]">
+                  <span className="mt-0.5 block whitespace-nowrap text-[12px] font-medium text-[#575A55]">
                     ~{formatSoles(item.estimatedCheckoutPrice!)}
                   </span>
                 ) : null}
@@ -438,7 +438,7 @@ export function ComprasTab({
             type="button"
             onClick={() => openUnifiedItemSheet(item)}
             aria-label={`Opciones y detalle de ${item.name}`}
-            className="mr-1 inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl text-[#636366] hover:bg-black/[0.04] active:bg-black/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-1"
+            className="mr-1 inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl text-[#575A55] hover:bg-black/[0.04] active:bg-black/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631] focus-visible:ring-offset-1"
           >
             <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -458,10 +458,10 @@ export function ComprasTab({
       <section className="space-y-2.5">
         <div className="flex items-start justify-between gap-2 px-0.5">
           <div className="min-w-0 flex-1">
-            <h1 className="text-[22px] font-bold leading-tight text-[#111111]">
+            <h1 className="text-[22px] font-bold leading-tight text-[#1B1E1C]">
               {tripName}
             </h1>
-            <p className="mt-0.5 text-xs font-medium text-[#636366] tabular-nums">
+            <p className="mt-0.5 text-xs font-medium text-[#575A55] tabular-nums">
               {totalPendingAll} {totalPendingAll === 1 ? 'pendiente' : 'pendientes'}
               {totalCheckedAll > 0 ? ` · ${totalCheckedAll} comprados` : ''}
             </p>
@@ -472,7 +472,7 @@ export function ComprasTab({
               type="button"
               onClick={() => setQuickAddOpen(true)}
               aria-label="Agregar ítem rápido"
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-[#0051D5] text-white active:bg-[#0040AD] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-2"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-[#1E5631] text-white active:bg-[#164225] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631] focus-visible:ring-offset-2"
             >
               <Plus className="h-5 w-5" aria-hidden="true" />
             </button>
@@ -481,7 +481,7 @@ export function ComprasTab({
               type="button"
               onClick={() => setActionsMenuOpen(true)}
               aria-label="Más opciones de compras"
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-black/[0.06] bg-white text-[#636366] hover:text-[#111111] active:bg-black/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-2"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-black/[0.06] bg-white text-[#575A55] hover:text-[#1B1E1C] active:bg-black/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631] focus-visible:ring-offset-2"
             >
               <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
             </button>
@@ -493,14 +493,14 @@ export function ComprasTab({
           <button
             type="button"
             onClick={() => setBudgetSheetOpen(true)}
-            className="flex min-h-[48px] w-full items-center justify-between gap-2 rounded-2xl border border-black/[0.05] bg-white px-3.5 py-2 text-left active:bg-black/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+            className="flex min-h-[48px] w-full items-center justify-between gap-2 rounded-2xl border border-[#1B1E1C]/[0.08] bg-white shadow-[0_1px_2px_rgba(27,30,28,0.04)] px-3.5 py-2 text-left active:bg-black/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
           >
             <div className="flex min-w-0 flex-1 items-center gap-2.5">
-              <Wallet className="h-4 w-4 shrink-0 text-[#0051D5]" aria-hidden="true" />
+              <Wallet className="h-4 w-4 shrink-0 text-[#1E5631]" aria-hidden="true" />
               <div className="min-w-0 flex-1 text-xs tabular-nums">
                 {budgetSummary.pricedCount > 0 ? (
                   <div className="space-y-0.5 leading-tight">
-                    <p className="font-semibold text-[#111111]">
+                    <p className="font-semibold text-[#1B1E1C]">
                       Real {formatSoles(budgetSummary.actualTotal)}{' '}
                       <span
                         className={
@@ -512,7 +512,7 @@ export function ComprasTab({
                         ({budgetBarDelta.label})
                       </span>
                     </p>
-                    <p className="text-[11px] font-medium text-[#636366]">
+                    <p className="text-[11px] font-medium text-[#575A55]">
                       Est. caja {formatSoles(budgetSummary.estimatedCheckoutTotal)} ·{' '}
                       {budgetSummary.pricedCount}/
                       {Math.max(0, budgetSummary.totalItemCount - budgetSummary.inHouseCount)}{' '}
@@ -520,9 +520,9 @@ export function ComprasTab({
                     </p>
                   </div>
                 ) : (
-                  <p className="truncate font-semibold text-[#111111]">
+                  <p className="truncate font-semibold text-[#1B1E1C]">
                     Est. caja {formatSoles(budgetSummary.estimatedCheckoutTotal)}
-                    <span className="font-medium text-[#636366]">
+                    <span className="font-medium text-[#575A55]">
                       {' '}
                       · Prorr. {formatSoles(budgetSummary.estimatedProratedTotal)}
                     </span>
@@ -531,7 +531,7 @@ export function ComprasTab({
               </div>
             </div>
 
-            <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-semibold text-[#0051D5]">
+            <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-semibold text-[#1E5631]">
               Comparar
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </span>
@@ -554,10 +554,10 @@ export function ComprasTab({
                   type="button"
                   aria-pressed={active}
                   onClick={() => setActiveFilter(filter)}
-                  className={`min-h-[44px] shrink-0 rounded-full border px-3.5 text-xs font-semibold tabular-nums transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-1 ${
+                  className={`min-h-[44px] shrink-0 rounded-full border px-3.5 text-xs font-semibold tabular-nums transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631] focus-visible:ring-offset-1 ${
                     active
-                      ? 'border-[#0051D5] bg-[#0051D5] text-white'
-                      : 'border-black/[0.06] bg-white text-[#636366] hover:text-[#111111] active:bg-black/[0.05]'
+                      ? 'border-[#1E5631] bg-[#1E5631] text-white'
+                      : 'border-black/[0.06] bg-white text-[#575A55] hover:text-[#1B1E1C] active:bg-black/[0.05]'
                   }`}
                 >
                   {filter} ({count})
@@ -567,7 +567,7 @@ export function ComprasTab({
           </div>
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 right-0 w-7 bg-gradient-to-l from-[#F5F5F7] to-transparent md:hidden"
+            className="pointer-events-none absolute inset-y-0 right-0 w-7 bg-gradient-to-l from-[#ECEAE4] to-transparent md:hidden"
           />
         </div>
       </section>
@@ -578,14 +578,14 @@ export function ComprasTab({
           {groupedPending.map(({ category, items: catItems }) => (
             <section key={category}>
               <div className="mb-1.5 flex items-center justify-between px-1">
-                <h2 className="text-xs font-semibold uppercase tracking-wide text-[#636366]">
+                <h2 className="text-xs font-semibold uppercase tracking-wide text-[#575A55]">
                   {category}
                 </h2>
-                <span className="text-xs font-semibold text-[#636366] tabular-nums">
+                <span className="text-xs font-semibold text-[#575A55] tabular-nums">
                   {catItems.length}
                 </span>
               </div>
-              <div className="overflow-hidden rounded-2xl border border-black/[0.05] bg-white">
+              <div className="overflow-hidden rounded-2xl border border-[#1B1E1C]/[0.08] bg-white shadow-[0_1px_2px_rgba(27,30,28,0.04)]">
                 <AnimatedList>
                   {catItems.map((item, idx) => renderShoppingRow(item, idx))}
                 </AnimatedList>
@@ -594,18 +594,18 @@ export function ComprasTab({
           ))}
         </div>
       ) : (
-        <div className="rounded-2xl border border-black/[0.05] bg-white px-5 py-8 text-center">
-          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-[#0051D5]/10 text-[#0051D5]">
+        <div className="rounded-2xl border border-[#1B1E1C]/[0.08] bg-white shadow-[0_1px_2px_rgba(27,30,28,0.04)] px-5 py-8 text-center">
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-[#1E5631]/10 text-[#1E5631]">
             <ShoppingBasket className="h-5 w-5" aria-hidden="true" />
           </div>
-          <p className="mt-3 text-base font-semibold text-[#111111]">
+          <p className="mt-3 text-base font-semibold text-[#1B1E1C]">
             {items.length === 0
               ? 'Tu lista está vacía'
               : activeFilter === 'Todos' || activeFilter === 'Pendientes'
                 ? 'Todo comprado'
                 : `Sin pendientes para ${activeFilter}`}
           </p>
-          <p className="mt-1 text-xs text-[#636366]">
+          <p className="mt-1 text-xs text-[#575A55]">
             {items.length === 0
               ? 'Agrega ingredientes en Viaje o toca "+" arriba.'
               : activeFilter !== 'Todos'
@@ -616,7 +616,7 @@ export function ComprasTab({
             <button
               type="button"
               onClick={() => setActiveFilter('Todos')}
-              className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#0051D5] px-4 text-sm font-semibold text-white active:bg-[#0040AD] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-2"
+              className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#1E5631] px-4 text-sm font-semibold text-white active:bg-[#164225] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631] focus-visible:ring-offset-2"
             >
               Ver todos
             </button>
@@ -631,20 +631,20 @@ export function ComprasTab({
             type="button"
             onClick={() => setCheckedSectionOpen((v) => !v)}
             aria-expanded={checkedSectionOpen}
-            className="mb-1.5 flex min-h-[44px] w-full items-center justify-between rounded-xl px-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+            className="mb-1.5 flex min-h-[44px] w-full items-center justify-between rounded-xl px-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
           >
-            <span className="text-xs font-semibold uppercase tracking-wide text-[#636366] tabular-nums">
+            <span className="text-xs font-semibold uppercase tracking-wide text-[#575A55] tabular-nums">
               Comprados ({checkedItems.length})
             </span>
             {checkedSectionOpen ? (
-              <ChevronUp className="h-4 w-4 text-[#636366]" aria-hidden="true" />
+              <ChevronUp className="h-4 w-4 text-[#575A55]" aria-hidden="true" />
             ) : (
-              <ChevronDown className="h-4 w-4 text-[#636366]" aria-hidden="true" />
+              <ChevronDown className="h-4 w-4 text-[#575A55]" aria-hidden="true" />
             )}
           </button>
 
           {checkedSectionOpen && (
-            <div className="overflow-hidden rounded-2xl border border-black/[0.05] bg-white">
+            <div className="overflow-hidden rounded-2xl border border-[#1B1E1C]/[0.08] bg-white shadow-[0_1px_2px_rgba(27,30,28,0.04)]">
               <AnimatedList>
                 {checkedItems.map((item, idx) => renderShoppingRow(item, idx))}
               </AnimatedList>
@@ -666,9 +666,9 @@ export function ComprasTab({
               setActionsMenuOpen(false);
               setBudgetSheetOpen(true);
             }}
-            className="flex min-h-[50px] w-full items-center gap-3 rounded-xl bg-[#F5F5F7] px-4 text-left text-sm font-semibold text-[#111111] active:bg-black/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+            className="flex min-h-[50px] w-full items-center gap-3 rounded-xl bg-[#F4F2EC] px-4 text-left text-sm font-semibold text-[#1B1E1C] active:bg-black/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
           >
-            <Receipt className="h-4 w-4 shrink-0 text-[#0051D5]" aria-hidden="true" />
+            <Receipt className="h-4 w-4 shrink-0 text-[#1E5631]" aria-hidden="true" />
             <span>Presupuesto y boleta</span>
           </button>
 
@@ -678,9 +678,9 @@ export function ComprasTab({
               setActionsMenuOpen(false);
               void handleCopyWhatsApp();
             }}
-            className="flex min-h-[50px] w-full items-center gap-3 rounded-xl bg-[#F5F5F7] px-4 text-left text-sm font-semibold text-[#111111] active:bg-black/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+            className="flex min-h-[50px] w-full items-center gap-3 rounded-xl bg-[#F4F2EC] px-4 text-left text-sm font-semibold text-[#1B1E1C] active:bg-black/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
           >
-            <Share2 className="h-4 w-4 shrink-0 text-[#0051D5]" aria-hidden="true" />
+            <Share2 className="h-4 w-4 shrink-0 text-[#1E5631]" aria-hidden="true" />
             <span>Copiar para WhatsApp</span>
           </button>
 
@@ -690,9 +690,9 @@ export function ComprasTab({
               setActionsMenuOpen(false);
               onOpenAisleOrder(true);
             }}
-            className="flex min-h-[50px] w-full items-center gap-3 rounded-xl bg-[#F5F5F7] px-4 text-left text-sm font-semibold text-[#111111] active:bg-black/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+            className="flex min-h-[50px] w-full items-center gap-3 rounded-xl bg-[#F4F2EC] px-4 text-left text-sm font-semibold text-[#1B1E1C] active:bg-black/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
           >
-            <ArrowUpDown className="h-4 w-4 shrink-0 text-[#0051D5]" aria-hidden="true" />
+            <ArrowUpDown className="h-4 w-4 shrink-0 text-[#1E5631]" aria-hidden="true" />
             <span>Ordenar pasillos</span>
           </button>
         </div>
@@ -737,7 +737,7 @@ export function ComprasTab({
               <button
                 type="submit"
                 form="quick-edit-shopping-form"
-                className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#0051D5] text-sm font-semibold text-white active:bg-[#0040AD] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-2"
+                className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#1E5631] text-sm font-semibold text-white active:bg-[#164225] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631] focus-visible:ring-offset-2"
               >
                 <Check className="h-4 w-4" aria-hidden="true" />
                 Guardar
@@ -787,9 +787,9 @@ export function ComprasTab({
             <div className="space-y-4">
               {/* Purchase reference & pricing metadata */}
               {hasReference && (
-                <div className="space-y-2 rounded-2xl bg-[#F5F5F7] p-3.5 text-xs">
+                <div className="space-y-2 rounded-2xl bg-[#F4F2EC] p-3.5 text-xs">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="font-semibold uppercase tracking-wide text-[#636366]">
+                    <p className="font-semibold uppercase tracking-wide text-[#575A55]">
                       Referencia de compra
                     </p>
                     {editingItem.volatile && (
@@ -801,8 +801,8 @@ export function ComprasTab({
 
                   {editingItem.purchaseFormat && (
                     <div className="flex items-baseline justify-between gap-2">
-                      <span className="text-[#636366]">Formato mínimo</span>
-                      <span className="font-semibold text-[#111111]">
+                      <span className="text-[#575A55]">Formato mínimo</span>
+                      <span className="font-semibold text-[#1B1E1C]">
                         {editingItem.purchaseFormat}
                       </span>
                     </div>
@@ -811,8 +811,8 @@ export function ComprasTab({
                   {(typeof editingItem.estimatedCheckoutPrice === 'number' ||
                     typeof editingItem.estimatedProratedPrice === 'number') && (
                     <div className="flex items-baseline justify-between gap-2 tabular-nums">
-                      <span className="text-[#636366]">Est. en caja / prorr.</span>
-                      <span className="font-semibold text-[#111111]">
+                      <span className="text-[#575A55]">Est. en caja / prorr.</span>
+                      <span className="font-semibold text-[#1B1E1C]">
                         {typeof editingItem.estimatedCheckoutPrice === 'number'
                           ? formatSoles(editingItem.estimatedCheckoutPrice)
                           : '—'}
@@ -824,7 +824,7 @@ export function ComprasTab({
                   )}
 
                   {editingItem.buyNote && (
-                    <p className="leading-relaxed text-[#636366]">
+                    <p className="leading-relaxed text-[#575A55]">
                       {editingItem.buyNote}
                     </p>
                   )}
@@ -832,8 +832,8 @@ export function ComprasTab({
               )}
 
               {/* Per-meal breakdown & cooking notes */}
-              <div className="rounded-2xl bg-[#F5F5F7] p-3.5">
-                <p className="text-xs font-semibold uppercase tracking-wide text-[#636366]">
+              <div className="rounded-2xl bg-[#F4F2EC] p-3.5">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#575A55]">
                   Desglose por comida ({editingItem.sources.length})
                 </p>
                 <ul className="mt-2 space-y-1.5">
@@ -843,14 +843,14 @@ export function ComprasTab({
                       className="flex items-start justify-between gap-2 text-xs"
                     >
                       <div className="min-w-0 flex-1">
-                        <span className="font-semibold text-[#111111]">
+                        <span className="font-semibold text-[#1B1E1C]">
                           {src.label}
                         </span>
                         {src.note && (
-                          <p className="text-[#636366]">{src.note}</p>
+                          <p className="text-[#575A55]">{src.note}</p>
                         )}
                       </div>
-                      <span className="shrink-0 font-semibold text-[#0051D5] tabular-nums">
+                      <span className="shrink-0 font-semibold text-[#1E5631] tabular-nums">
                         {src.quantityDisplay}
                       </span>
                     </li>
@@ -868,7 +868,7 @@ export function ComprasTab({
                   <div className="flex items-center justify-between gap-2">
                     <label
                       htmlFor="quick-edit-actual-price"
-                      className="text-sm font-semibold text-[#111111]"
+                      className="text-sm font-semibold text-[#1B1E1C]"
                     >
                       Precio real en caja (S/)
                     </label>
@@ -886,7 +886,7 @@ export function ComprasTab({
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-semibold text-[#636366]">S/</span>
+                    <span className="text-sm font-semibold text-[#575A55]">S/</span>
                     <input
                       id="quick-edit-actual-price"
                       type="text"
@@ -901,17 +901,17 @@ export function ComprasTab({
                       }
                       value={editInHouseZero ? '0.00' : editActualPriceText}
                       onChange={(e) => setEditActualPriceText(e.target.value)}
-                      className="min-h-[48px] flex-1 rounded-xl border border-black/10 bg-white px-3.5 text-base text-[#111111] placeholder:text-[#636366] tabular-nums disabled:bg-[#F5F5F7] disabled:text-[#636366] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+                      className="min-h-[48px] flex-1 rounded-xl border border-black/10 bg-white px-3.5 text-base text-[#1B1E1C] placeholder:text-[#575A55] tabular-nums disabled:bg-[#F4F2EC] disabled:text-[#575A55] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
                     />
                   </div>
 
                   {/* Ya lo tengo en casa (S/ 0) switch */}
-                  <div className="flex min-h-[48px] items-center justify-between gap-3 rounded-xl bg-[#F5F5F7] px-3.5 py-2">
+                  <div className="flex min-h-[48px] items-center justify-between gap-3 rounded-xl bg-[#F4F2EC] px-3.5 py-2">
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold text-[#111111]">
+                      <p className="text-sm font-semibold text-[#1B1E1C]">
                         Ya lo tengo en casa (S/ 0)
                       </p>
-                      <p className="text-xs text-[#636366]">
+                      <p className="text-xs text-[#575A55]">
                         Excluye del gasto y lo marca listo
                       </p>
                     </div>
@@ -921,11 +921,11 @@ export function ComprasTab({
                       aria-checked={editInHouseZero}
                       aria-label="Ya lo tengo en casa (S/ 0)"
                       onClick={() => setEditInHouseZero((v) => !v)}
-                      className="inline-flex min-h-[44px] min-w-[50px] shrink-0 items-center justify-center rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+                      className="inline-flex min-h-[44px] min-w-[50px] shrink-0 items-center justify-center rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
                     >
                       <span
                         className={`flex h-[26px] w-[44px] items-center rounded-full p-0.5 transition-colors ${
-                          editInHouseZero ? 'bg-[#0051D5]' : 'bg-black/15'
+                          editInHouseZero ? 'bg-[#1E5631]' : 'bg-black/15'
                         }`}
                       >
                         <span
@@ -952,7 +952,7 @@ export function ComprasTab({
                                 : ''
                             );
                           }}
-                          className="inline-flex min-h-[44px] items-center text-xs font-semibold text-[#0051D5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+                          className="inline-flex min-h-[44px] items-center text-xs font-semibold text-[#1E5631] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
                         >
                           Ajustar estimado en caja (S/)
                         </button>
@@ -961,7 +961,7 @@ export function ComprasTab({
                           <div className="flex items-center justify-between gap-2">
                             <label
                               htmlFor="quick-edit-est-price"
-                              className="text-xs font-semibold text-[#111111]"
+                              className="text-xs font-semibold text-[#1B1E1C]"
                             >
                               Estimado en caja (S/)
                             </label>
@@ -972,7 +972,7 @@ export function ComprasTab({
                                 setEditEstCheckoutText('');
                                 setClearEstOverride(true);
                               }}
-                              className="inline-flex min-h-[36px] items-center text-xs font-semibold text-[#636366] hover:text-[#111111] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+                              className="inline-flex min-h-[36px] items-center text-xs font-semibold text-[#575A55] hover:text-[#1B1E1C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
                             >
                               Restaurar
                             </button>
@@ -987,7 +987,7 @@ export function ComprasTab({
                               setClearEstOverride(false);
                               setEditEstCheckoutText(e.target.value);
                             }}
-                            className="min-h-[44px] w-full rounded-xl border border-black/10 bg-white px-3 text-base text-[#111111] placeholder:text-[#636366] tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+                            className="min-h-[44px] w-full rounded-xl border border-black/10 bg-white px-3 text-base text-[#1B1E1C] placeholder:text-[#575A55] tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
                           />
                         </div>
                       )}
@@ -1000,15 +1000,15 @@ export function ComprasTab({
                   <div className="flex items-center justify-between">
                     <label
                       htmlFor="quick-edit-qty"
-                      className="text-sm font-semibold text-[#111111]"
+                      className="text-sm font-semibold text-[#1B1E1C]"
                     >
-                      Ajustar cantidad <span className="font-normal text-[#636366]">(opc.)</span>
+                      Ajustar cantidad <span className="font-normal text-[#575A55]">(opc.)</span>
                     </label>
                     {(editingItem.overrideQuantity !== undefined || editQtyText.trim()) && (
                       <button
                         type="button"
                         onClick={() => setEditQtyText('')}
-                        className="inline-flex min-h-[44px] items-center gap-1 rounded-lg px-1.5 text-xs font-semibold text-[#0051D5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+                        className="inline-flex min-h-[44px] items-center gap-1 rounded-lg px-1.5 text-xs font-semibold text-[#1E5631] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
                       >
                         <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                         Usar suma auto
@@ -1027,13 +1027,13 @@ export function ComprasTab({
                       }
                       value={editQtyText}
                       onChange={(e) => setEditQtyText(e.target.value)}
-                      className="min-h-[48px] w-full rounded-xl border border-black/10 bg-white px-3.5 text-base text-[#111111] placeholder:text-[#636366] tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+                      className="min-h-[48px] w-full rounded-xl border border-black/10 bg-white px-3.5 text-base text-[#1B1E1C] placeholder:text-[#575A55] tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
                     />
                     <select
                       aria-label="Unidad"
                       value={editUnit}
                       onChange={(e) => setEditUnit(e.target.value as Unit)}
-                      className="min-h-[48px] w-full rounded-xl border border-black/10 bg-white px-3 text-base text-[#111111] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+                      className="min-h-[48px] w-full rounded-xl border border-black/10 bg-white px-3 text-base text-[#1B1E1C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
                     >
                       {UNITS.map((u) => (
                         <option key={u} value={u}>
@@ -1046,7 +1046,7 @@ export function ComprasTab({
 
                 {/* Assignee */}
                 <div>
-                  <span className="block text-sm font-semibold text-[#111111]">
+                  <span className="block text-sm font-semibold text-[#1B1E1C]">
                     Responsable de compra
                   </span>
                   <div className="mt-1.5 grid grid-cols-3 gap-2">
@@ -1058,10 +1058,10 @@ export function ComprasTab({
                           type="button"
                           aria-pressed={active}
                           onClick={() => setEditAssignee(option)}
-                          className={`min-h-[44px] rounded-xl border px-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] ${
+                          className={`min-h-[44px] rounded-xl border px-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631] ${
                             active
-                              ? 'border-[#0051D5] bg-[#0051D5] text-white'
-                              : 'border-black/[0.08] bg-white text-[#111111]'
+                              ? 'border-[#1E5631] bg-[#1E5631] text-white'
+                              : 'border-black/[0.08] bg-white text-[#1B1E1C]'
                           }`}
                         >
                           {option}
@@ -1075,7 +1075,7 @@ export function ComprasTab({
                 <div>
                   <label
                     htmlFor="quick-edit-note"
-                    className="block text-sm font-semibold text-[#111111]"
+                    className="block text-sm font-semibold text-[#1B1E1C]"
                   >
                     Nota de compra
                   </label>
@@ -1086,7 +1086,7 @@ export function ComprasTab({
                     placeholder="Ej. 2 maduras y 2 verdes, sin pepas..."
                     value={editNote}
                     onChange={(e) => setEditNote(e.target.value)}
-                    className="mt-1.5 min-h-[48px] w-full rounded-xl border border-black/10 bg-white px-3.5 text-base text-[#111111] placeholder:text-[#636366] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+                    className="mt-1.5 min-h-[48px] w-full rounded-xl border border-black/10 bg-white px-3.5 text-base text-[#1B1E1C] placeholder:text-[#575A55] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
                   />
                 </div>
               </form>

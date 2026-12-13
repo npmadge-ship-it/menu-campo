@@ -40,17 +40,24 @@ describe('V2 Ultra-Audit Edge Cases & 6-Day Menu Consolidation', () => {
     }
 
     const list = aggregateShoppingList(trip, data.basics, data.catalog);
+    expect(list).toHaveLength(30);
     const byId = new Map(list.map((i) => [i.ingredientId, i]));
 
     expect(byId.get('cat-pechuga-pollo')?.displayQuantity).toBe('1.6 kg');
+    expect(byId.get('cat-carne-molida')?.displayQuantity).toBe('670 g');
     expect(byId.get('cat-tocino')?.displayQuantity).toBe('250 g');
     expect(byId.get('cat-queso-edam')?.displayQuantity).toBe('350 g');
     expect(byId.get('cat-papa-blanca')?.displayQuantity).toBe('900 g');
     expect(byId.get('cat-tomate')?.displayQuantity).toBe('6 und');
     expect(byId.get('cat-cebolla-roja')?.displayQuantity).toBe('5 und');
+    expect(byId.get('cat-limon')?.displayQuantity).toBe('12 und');
     expect(byId.get('cat-palta')?.displayQuantity).toBe('4 und');
     expect(byId.get('cat-huevos')?.displayQuantity).toBe('4 und');
     expect(byId.get('cat-pimiento')?.displayQuantity).toBe('2 und');
+    expect(byId.get('cat-frejol-canario')?.displayQuantity).toBe('350 g');
+    expect(byId.get('cat-arroz')?.displayQuantity).toBe('500 g');
+    expect(byId.get('cat-salsa-tomate')?.displayQuantity).toBe('2 paq');
+    expect(byId.get('cat-aji-limo')?.displayQuantity).toBe('4 und');
 
     // Catalog additions & non-duplication
     expect(byId.get('cat-chimichurri')?.displayQuantity).toBe('1 botella');

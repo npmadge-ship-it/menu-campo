@@ -8,10 +8,12 @@ import {
   type HouseBasic,
   type IngredientEntry,
   type QuantityFingerprint,
+  type ShoppingPriceEstimate,
   type ShoppingSourceTrace,
   type Trip,
   type Unit,
 } from '../types';
+import { formatSoles, roundCurrency, shouldShowPurchaseFormat } from './budgetUtils';
 import { formatShortDay } from './dateUtils';
 import { formatCleanNumber, normalizeText } from './textUtils';
 
@@ -458,6 +460,28 @@ export function aggregateShoppingList(
           ? bucket.notes[0] ?? ''
           : '';
 
+    const estimate: ShoppingPriceEstimate | undefined =
+      trip.shoppingEstimates?.[bucket.key] ??
+      (bucket.ingredientId
+        ? catalogById.get(bucket.ingredientId)?.defaultEstimate
+        : undefined);
+
+    const inHouseZero = Boolean(state?.inHouseZero);
+    const hasCustomCheckoutEst =
+      typeof state?.overrideCheckoutPrice === 'number' &&
+      Number.isFinite(state.overrideCheckoutPrice) &&
+      state.overrideCheckoutPrice >= 0;
+    const rawEstCheckout = hasCustomCheckoutEst
+      ? state!.overrideCheckoutPrice
+      : estimate?.checkoutPrice;
+    const estimatedCheckoutPrice = inHouseZero ? 0 : rawEstCheckout;
+    const estimatedProratedPrice = inHouseZero ? 0 : estimate?.proratedPrice;
+    const actualPrice = inHouseZero
+      ? 0
+      : typeof state?.actualPrice === 'number' && Number.isFinite(state.actualPrice)
+        ? state.actualPrice
+        : undefined;
+
     items.push({
       key: bucket.key,
       ingredientId: bucket.ingredientId,
@@ -477,6 +501,13 @@ export function aggregateShoppingList(
       isUpdated,
       previouslyBoughtDisplay: deltaContext.previouslyBoughtDisplay,
       deltaRemainingDisplay: deltaContext.deltaRemainingDisplay,
+      purchaseFormat: estimate?.purchaseFormat,
+      estimatedCheckoutPrice,
+      estimatedProratedPrice,
+      actualPrice,
+      volatile: estimate?.volatile,
+      buyNote: estimate?.buyNote,
+      inHouseZero,
       sources: bucket.sources,
     });
   }
@@ -498,7 +529,7 @@ export function formatShoppingListForWhatsApp(
   items: AggregatedShoppingItem[],
   aisleOrder?: CategoryId[]
 ): string {
-  const pending = items.filter((item) => !item.checked);
+  const pending = items.filter((item) => !item.checked && !item.inHouseZero);
   if (pending.length === 0) {
     return `🛒 *${tripName}* — ¡Lista completa! No queda nada pendiente.`;
   }
@@ -512,17 +543,38 @@ export function formatShoppingListForWhatsApp(
 
   const orderedCategories = resolveAisleOrder(aisleOrder);
   const lines: string[] = [`🛒 *Compras — ${tripName}*`, ''];
+  let estimatedPendingTotal = 0;
+
   for (const cat of orderedCategories) {
     const group = byCategory.get(cat);
     if (!group || group.length === 0) continue;
     lines.push(`*${cat}*`);
     for (const item of group) {
-      const qtyPart = item.displayQuantity ? ` (${item.displayQuantity})` : '';
+      const showFmt = shouldShowPurchaseFormat(item.displayQuantity, item.purchaseFormat);
+      const qtyDetail = item.displayQuantity
+        ? showFmt
+          ? `${item.displayQuantity} · comp. ${item.purchaseFormat}`
+          : item.displayQuantity
+        : showFmt
+          ? item.purchaseFormat!
+          : '';
+      const qtyPart = qtyDetail ? ` (${qtyDetail})` : '';
       const assigneePart = item.assignee !== 'Sin asignar' ? ` [${item.assignee}]` : '';
       const notePart = item.note ? ` — ${item.note}` : '';
       lines.push(`• ${item.name}${qtyPart}${assigneePart}${notePart}`);
+
+      if (
+        typeof item.estimatedCheckoutPrice === 'number' &&
+        Number.isFinite(item.estimatedCheckoutPrice)
+      ) {
+        estimatedPendingTotal += item.estimatedCheckoutPrice;
+      }
     }
     lines.push('');
+  }
+
+  if (estimatedPendingTotal > 0) {
+    lines.push(`💰 Estimado pendiente en caja: ${formatSoles(roundCurrency(estimatedPendingTotal))}`);
   }
 
   return lines.join('\n').trim();

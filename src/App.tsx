@@ -13,7 +13,10 @@ import type {
   SyncStatus,
   Trip,
 } from './types';
-import { createInitialAppData } from './data/seedData';
+import {
+  YOGURT_GRIEGO_CATALOG_ITEM,
+  createInitialAppData,
+} from './data/seedData';
 import { useWakeLock } from './hooks/useWakeLock';
 import {
   applyMappedAiPlanToTrip,
@@ -467,6 +470,10 @@ export function App() {
   };
 
   // --- Compras handlers ---
+  const hasOptionalYogurt = activeTrip.extras.some(
+    (e) => e.ingredientId === 'cat-yogurt-griego'
+  );
+
   const handleToggleShoppingCheck = (item: AggregatedShoppingItem) => {
     const previousData = appData;
 
@@ -488,6 +495,7 @@ export function App() {
       checkedQuantitySnapshot: nextChecked ? item.quantitySignature : undefined,
       checkedBy: nextChecked ? profile : undefined,
       checkedAt: nextChecked ? now : undefined,
+      inHouseZero: nextChecked ? currentState?.inHouseZero : undefined,
       updatedAt: now,
     };
 
@@ -508,16 +516,51 @@ export function App() {
   ) => {
     const now = new Date().toISOString();
     const currentState = activeTrip.shoppingState[itemKey] ?? { checked: false };
+    const targetItem = aggregatedItems.find((i) => i.key === itemKey);
+    const wasInHouseZero = Boolean(currentState.inHouseZero);
+    const nextInHouseZero =
+      payload.inHouseZero !== undefined ? payload.inHouseZero : wasInHouseZero;
+
+    let nextChecked = currentState.checked;
+    let nextSnapshot = currentState.checkedQuantitySnapshot;
+    let nextCheckedBy = currentState.checkedBy;
+    let nextCheckedAt = currentState.checkedAt;
+
+    if (!wasInHouseZero && nextInHouseZero) {
+      nextChecked = true;
+      nextSnapshot = targetItem?.quantitySignature ?? currentState.checkedQuantitySnapshot;
+      nextCheckedBy = profile;
+      nextCheckedAt = now;
+    } else if (wasInHouseZero && !nextInHouseZero) {
+      nextChecked = false;
+      nextSnapshot = undefined;
+      nextCheckedBy = undefined;
+      nextCheckedAt = undefined;
+    }
+
+    const nextOverrideEst = payload.clearOverrideCheckoutPrice
+      ? undefined
+      : payload.overrideCheckoutPrice !== undefined
+        ? payload.overrideCheckoutPrice
+        : currentState.overrideCheckoutPrice;
+
     const updatedTrip: Trip = {
       ...activeTrip,
       shoppingState: {
         ...activeTrip.shoppingState,
         [itemKey]: {
           ...currentState,
+          checked: nextChecked,
+          checkedQuantitySnapshot: nextSnapshot,
+          checkedBy: nextCheckedBy,
+          checkedAt: nextCheckedAt,
           overrideAssignee: payload.assignee,
           overrideNote: payload.note,
           overrideQuantity: payload.overrideQuantity,
           overrideUnit: payload.overrideUnit,
+          actualPrice: nextInHouseZero ? undefined : payload.actualPrice,
+          inHouseZero: nextInHouseZero ? true : undefined,
+          overrideCheckoutPrice: nextOverrideEst,
           updatedAt: now,
         },
       },
@@ -525,6 +568,141 @@ export function App() {
     };
     handleUpdateTrip(updatedTrip);
     showToast('Ítem actualizado');
+  };
+
+  const handleToggleInHouseZero = (item: AggregatedShoppingItem) => {
+    const now = new Date().toISOString();
+    const currentState = activeTrip.shoppingState[item.key] ?? { checked: false };
+    const nextInHouse = !Boolean(currentState.inHouseZero);
+
+    const updatedTrip: Trip = {
+      ...activeTrip,
+      shoppingState: {
+        ...activeTrip.shoppingState,
+        [item.key]: {
+          ...currentState,
+          inHouseZero: nextInHouse ? true : undefined,
+          checked: nextInHouse,
+          checkedQuantitySnapshot: nextInHouse ? item.quantitySignature : undefined,
+          checkedBy: nextInHouse ? profile : undefined,
+          checkedAt: nextInHouse ? now : undefined,
+          updatedAt: now,
+        },
+      },
+      updatedAt: now,
+    };
+    handleUpdateTrip(
+      updatedTrip,
+      nextInHouse
+        ? `"${item.name}" marcado en casa · S/ 0`
+        : `"${item.name}" vuelto a pendientes`,
+      activeTrip
+    );
+  };
+
+  const handleBatchSaveActualPrices = (
+    updates: Record<string, number | undefined>
+  ) => {
+    const keys = Object.keys(updates);
+    if (keys.length === 0) {
+      showToast('Sin cambios de precios');
+      return;
+    }
+
+    const now = new Date().toISOString();
+    const nextShoppingState = { ...activeTrip.shoppingState };
+    for (const key of keys) {
+      const prev = nextShoppingState[key] ?? { checked: false };
+      nextShoppingState[key] = {
+        ...prev,
+        actualPrice: updates[key],
+        updatedAt: now,
+      };
+    }
+
+    const updatedTrip: Trip = {
+      ...activeTrip,
+      shoppingState: nextShoppingState,
+      updatedAt: now,
+    };
+    handleUpdateTrip(updatedTrip, 'Precios de boleta guardados', activeTrip);
+  };
+
+  const handleToggleOptionalYogurt = () => {
+    const previousData = appData;
+    const now = new Date().toISOString();
+
+    if (hasOptionalYogurt) {
+      const nextShoppingState = { ...activeTrip.shoppingState };
+      delete nextShoppingState['id:cat-yogurt-griego'];
+      const updatedTrip: Trip = {
+        ...activeTrip,
+        extras: activeTrip.extras.filter(
+          (e) => e.ingredientId !== 'cat-yogurt-griego'
+        ),
+        shoppingState: nextShoppingState,
+        updatedAt: now,
+      };
+      commitData(
+        {
+          ...appData,
+          trips: appData.trips.map((t) =>
+            t.id === updatedTrip.id ? updatedTrip : t
+          ),
+        },
+        { field: 'trips' }
+      );
+      showToast('Yogurt griego quitado', () =>
+        commitData(previousData, { field: 'trips' })
+      );
+      return;
+    }
+
+    const hasCatalogYogurt = appData.catalog.some(
+      (c) => c.id === 'cat-yogurt-griego'
+    );
+    const nextCatalog = hasCatalogYogurt
+      ? appData.catalog
+      : [...appData.catalog, YOGURT_GRIEGO_CATALOG_ITEM];
+
+    const updatedTrip: Trip = {
+      ...activeTrip,
+      extras: [
+        ...activeTrip.extras,
+        {
+          id: 'ext-opt-yogurt-griego',
+          ingredientId: 'cat-yogurt-griego',
+          name: 'Yogurt griego natural chico',
+          category: 'Lácteos y huevos',
+          quantity: 1,
+          unit: 'und',
+          assignee: 'Sin asignar',
+          note: 'Opcional D3 cena y D6',
+        },
+      ],
+      shoppingEstimates: {
+        ...activeTrip.shoppingEstimates,
+        ...(YOGURT_GRIEGO_CATALOG_ITEM.defaultEstimate
+          ? {
+              'id:cat-yogurt-griego': {
+                ...YOGURT_GRIEGO_CATALOG_ITEM.defaultEstimate,
+              },
+            }
+          : {}),
+      },
+      updatedAt: now,
+    };
+
+    commitData({
+      ...appData,
+      catalog: nextCatalog,
+      trips: appData.trips.map((t) =>
+        t.id === updatedTrip.id ? updatedTrip : t
+      ),
+    });
+    showToast('Yogurt griego agregado (+S/ 5.50)', () =>
+      commitData(previousData)
+    );
   };
 
   const handleAddQuickShoppingItems = (
@@ -696,11 +874,18 @@ export function App() {
             items={aggregatedItems}
             catalog={appData.catalog}
             aisleOrder={appData.aisleOrder}
+            daysCount={activeTrip.days.length}
+            defaultDiners={activeTrip.defaultDiners}
+            inHouseNotes={activeTrip.inHouseNotes}
+            hasOptionalYogurt={hasOptionalYogurt}
             aisleOrderOpen={aisleOrderOpen}
             onOpenAisleOrder={setAisleOrderOpen}
             onChangeAisleOrder={handleChangeAisleOrder}
             onResetAisleOrder={handleResetAisleOrder}
             onToggleCheck={handleToggleShoppingCheck}
+            onToggleInHouseZero={handleToggleInHouseZero}
+            onToggleOptionalYogurt={handleToggleOptionalYogurt}
+            onBatchSaveActualPrices={handleBatchSaveActualPrices}
             onQuickEditItem={handleQuickEditShoppingItem}
             onAddQuickItem={handleAddQuickShoppingItem}
             onAddQuickItems={handleAddQuickShoppingItems}

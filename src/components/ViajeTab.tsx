@@ -1,10 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  BookOpen,
   BookmarkPlus,
   Calendar,
+  Check,
+  ChevronDown,
+  ChevronUp,
   Copy,
   Eraser,
   FileText,
+  Info,
   Lock,
   Minus,
   MoreHorizontal,
@@ -19,12 +24,14 @@ import {
   type CatalogItem,
   type Combo,
   type IngredientEntry,
+  type MealRecipe,
   type MealSlot,
   type MealType,
   type QuickMealTag,
   type Trip,
   type TripDay,
 } from '../types';
+import { cloneRecipe } from '../data/seedData';
 import {
   formatComboMealTag,
   scaleComboItems,
@@ -45,6 +52,7 @@ import { AnimatedList } from './AnimatedList';
 import { BottomSheet } from './BottomSheet';
 import { ConfirmModal } from './ConfirmModal';
 import { IngredientPickerModal } from './IngredientPickerModal';
+import { RecipeSheet } from './RecipeSheet';
 
 function splitMealTag(rawTag: string): {
   badge: QuickMealTag | null;
@@ -148,11 +156,13 @@ type PickerTarget =
 
 type MealMenuTarget = { dayDate: string; mealType: MealType } | null;
 type PresetDishTarget = { dayDate: string; mealType: MealType } | null;
+type RecipeTarget = { dayDate: string; mealType: MealType } | null;
 type SaveComboTarget = {
   items: IngredientEntry[];
   suggestedName: string;
   tag?: QuickMealTag;
   baseDiners: number;
+  recipe?: MealRecipe;
 } | null;
 
 export function ViajeTab({
@@ -178,6 +188,8 @@ export function ViajeTab({
   const [pickerTarget, setPickerTarget] = useState<PickerTarget>(null);
   const [mealMenuTarget, setMealMenuTarget] = useState<MealMenuTarget>(null);
   const [presetDishTarget, setPresetDishTarget] = useState<PresetDishTarget>(null);
+  const [recipeTarget, setRecipeTarget] = useState<RecipeTarget>(null);
+  const [generalNotesOpen, setGeneralNotesOpen] = useState(false);
   const [presetQuery, setPresetQuery] = useState('');
   const [saveComboTarget, setSaveComboTarget] = useState<SaveComboTarget>(null);
   const [comboNameInput, setComboNameInput] = useState('');
@@ -410,11 +422,46 @@ export function ViajeTab({
         enabled: true,
         tag: formatComboMealTag(combo),
         ingredients: newEntries,
+        recipe: cloneRecipe(combo.recipe),
       }),
       `Plato aplicado: ${combo.name}`
     );
     setPresetDishTarget(null);
     setPresetQuery('');
+  };
+
+  const handleTogglePrepTask = (dayDate: string, taskId: string) => {
+    const updatedTrip: Trip = {
+      ...activeTrip,
+      days: activeTrip.days.map((day) =>
+        day.date === dayDate
+          ? {
+              ...day,
+              prepTasks: (day.prepTasks ?? []).map((task) =>
+                task.id === taskId ? { ...task, done: !task.done } : task
+              ),
+            }
+          : day
+      ),
+      updatedAt: new Date().toISOString(),
+    };
+    onUpdateTrip(updatedTrip);
+  };
+
+  const handleSaveMealRecipe = (
+    dayDate: string,
+    mealType: MealType,
+    recipe: MealRecipe | undefined
+  ) => {
+    mutateMeal(
+      dayDate,
+      mealType,
+      (meal) => ({
+        ...meal,
+        recipe,
+      }),
+      recipe ? 'Receta actualizada' : 'Receta quitada'
+    );
   };
 
   const handleCreateComboSubmit = (e: React.FormEvent) => {
@@ -433,6 +480,7 @@ export function ViajeTab({
         unit: ing.unit,
         note: ing.note,
       })),
+      ...(saveComboTarget.recipe ? { recipe: cloneRecipe(saveComboTarget.recipe) } : {}),
     };
     onSaveCombo(combo);
     setSaveComboTarget(null);
@@ -524,6 +572,15 @@ export function ViajeTab({
     : null;
   const activeMenuParsedTag = activeMenuMeal
     ? splitMealTag(activeMenuMeal.tag)
+    : { badge: null, description: '' };
+
+  const activeRecipeMeal = recipeTarget
+    ? activeTrip.days.find((d) => d.date === recipeTarget.dayDate)?.[
+        recipeTarget.mealType
+      ] ?? null
+    : null;
+  const activeRecipeParsedTag = activeRecipeMeal
+    ? splitMealTag(activeRecipeMeal.tag)
     : { badge: null, description: '' };
 
   const extrasSection = (
@@ -671,6 +728,37 @@ export function ViajeTab({
         </div>
       </section>
 
+      {/* Discreet collapsible general kitchen rule (e.g. chicken thawing) */}
+      {activeTrip.generalNotes && activeTrip.generalNotes.length > 0 && (
+        <div className="overflow-hidden rounded-2xl border border-black/[0.05] bg-white">
+          <button
+            type="button"
+            aria-expanded={generalNotesOpen}
+            onClick={() => setGeneralNotesOpen((v) => !v)}
+            className="flex min-h-[44px] w-full items-center justify-between gap-2 px-4 py-2 text-left text-xs font-semibold text-[#636366] active:bg-black/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0051D5]"
+          >
+            <span className="inline-flex min-w-0 items-center gap-2">
+              <Info className="h-3.5 w-3.5 shrink-0 text-[#0051D5]" aria-hidden="true" />
+              <span className="truncate text-[#111111]">
+                Regla de cocina · Pechuga descongelada (24 h refri)
+              </span>
+            </span>
+            {generalNotesOpen ? (
+              <ChevronUp className="h-4 w-4 shrink-0 text-[#636366]" aria-hidden="true" />
+            ) : (
+              <ChevronDown className="h-4 w-4 shrink-0 text-[#636366]" aria-hidden="true" />
+            )}
+          </button>
+          {generalNotesOpen && (
+            <div className="space-y-1.5 border-t border-black/[0.06] px-4 py-2.5 text-xs leading-relaxed text-[#636366]">
+              {activeTrip.generalNotes.map((note, idx) => (
+                <p key={idx}>{note}</p>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Sticky horizontal day chips bar with scroll-spy + aria-current */}
       <div className="sticky top-12 z-20 -mx-3 border-b border-black/[0.06] bg-[#F5F5F7]/92 px-3 py-1.5 backdrop-blur-md md:-mx-5 md:px-5">
         <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
@@ -711,217 +799,306 @@ export function ViajeTab({
       <div className="space-y-6 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-6 lg:space-y-0">
         {/* Days column */}
         <div className="space-y-5">
-          {activeTrip.days.map((day) => (
-            <section
-              key={day.date}
-              id={`day-${day.date}`}
-              data-day-section={day.date}
-              className="scroll-mt-28"
-            >
-              <h2 className="mb-1.5 px-1 text-[13px] font-semibold uppercase tracking-wide text-[#636366]">
-                {formatDayHeading(day.date)}
-              </h2>
+          {activeTrip.days.map((day) => {
+            const prepTasks = day.prepTasks ?? [];
+            const prepDoneCount = prepTasks.filter((t) => t.done).length;
 
-              <div className="overflow-hidden rounded-2xl border border-black/[0.05] bg-white">
-                {(['almuerzo', 'cena'] as MealType[]).map((mealType, mealIdx) => {
-                  const meal = day[mealType];
-                  const isLunch = mealType === 'almuerzo';
-                  const label = isLunch ? 'Almuerzo' : 'Cena';
-                  const { badge, description } = splitMealTag(meal.tag);
+            return (
+              <section
+                key={day.date}
+                id={`day-${day.date}`}
+                data-day-section={day.date}
+                className="scroll-mt-28"
+              >
+                <h2 className="mb-1.5 px-1 text-[13px] font-semibold uppercase tracking-wide text-[#636366]">
+                  {formatDayHeading(day.date)}
+                </h2>
 
-                  return (
-                    <div
-                      key={meal.id}
-                      className={`px-4 py-3 ${
-                        mealIdx > 0 ? 'border-t border-black/[0.06]' : ''
-                      } ${meal.enabled ? '' : 'opacity-60'}`}
-                    >
-                      {/* LINE 1: ALMUERZO / CENA + active tag | switch + ⋯ */}
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5">
-                          <span className="text-xs font-semibold uppercase tracking-wider text-[#636366]">
-                            {label}
-                          </span>
-                          {meal.enabled && badge && (
-                            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-[#636366]">
-                              {badge === 'Parrilla' && (
-                                <span
-                                  className="h-1.5 w-1.5 rounded-full bg-[#D97706]"
-                                  aria-hidden="true"
-                                />
-                              )}
-                              {badge}
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="flex shrink-0 items-center gap-0.5">
-                          <button
-                            type="button"
-                            role="switch"
-                            aria-checked={meal.enabled}
-                            aria-label={`${meal.enabled ? 'Apagar' : 'Activar'} ${label} del ${formatDayHeading(day.date)}`}
-                            disabled={shoppingMode}
-                            onClick={() =>
-                              mutateMeal(
-                                day.date,
-                                mealType,
-                                (m) => ({ ...m, enabled: !m.enabled }),
-                                meal.enabled && meal.ingredients.length > 0
-                                  ? `${label} apagado`
-                                  : undefined
-                              )
-                            }
-                            className="inline-flex min-h-[44px] min-w-[50px] items-center justify-center rounded-xl disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
-                          >
-                            <span
-                              className={`flex h-[26px] w-[44px] items-center rounded-full p-0.5 transition-colors ${
-                                meal.enabled ? 'bg-[#0051D5]' : 'bg-black/15'
-                              }`}
+                <div className="overflow-hidden rounded-2xl border border-black/[0.05] bg-white">
+                  {prepTasks.length > 0 && (
+                    <div className="border-b border-black/[0.06] bg-[#F5F5F7]/75 px-4 py-2">
+                      <div className="mb-0.5 flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#636366]">
+                          Logística previa
+                        </span>
+                        <span className="text-[11px] font-semibold text-[#636366] tabular-nums">
+                          {prepDoneCount}/{prepTasks.length}
+                        </span>
+                      </div>
+                      <ul className="divide-y divide-black/[0.05]">
+                        {prepTasks.map((task) => (
+                          <li key={task.id}>
+                            <button
+                              type="button"
+                              aria-pressed={task.done}
+                              onClick={() => handleTogglePrepTask(day.date, task.id)}
+                              className="flex min-h-[44px] w-full items-center gap-2.5 py-1.5 text-left active:bg-black/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0051D5]"
                             >
                               <span
-                                className={`h-[22px] w-[22px] rounded-full bg-white shadow-xs transition-transform ${
-                                  meal.enabled ? 'translate-x-[18px]' : 'translate-x-0'
+                                className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border-2 transition ${
+                                  task.done
+                                    ? 'border-[#0051D5] bg-[#0051D5] text-white'
+                                    : 'border-black/25 bg-white text-transparent'
                                 }`}
-                              />
-                            </span>
-                          </button>
-
-                          {meal.enabled && !shoppingMode && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setMealMenuTarget({ dayDate: day.date, mealType })
-                              }
-                              aria-label={`Opciones de ${label} del ${formatDayHeading(day.date)}`}
-                              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#636366] hover:bg-black/[0.04] active:bg-black/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
-                            >
-                              <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
-                            </button>
-                          )}
-                        </div>
-                      </div>
-
-                      {meal.enabled && (
-                        <div>
-                          {/* LINE 2: Dish title (plain non-editable text) + discreet 2p hit area */}
-                          <div className="flex items-center justify-between gap-2">
-                            <p className="min-w-0 flex-1 text-[16px] font-semibold leading-snug text-[#111111]">
-                              {description || (badge ? badge : 'Sin plato definido')}
-                            </p>
-
-                            <button
-                              type="button"
-                              disabled={shoppingMode}
-                              onClick={() =>
-                                setMealMenuTarget({ dayDate: day.date, mealType })
-                              }
-                              aria-label={`Ajustar comensales (${meal.diners} personas)`}
-                              className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-end rounded-xl text-xs font-semibold text-[#636366] hover:text-[#111111] disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
-                            >
-                              <span className="rounded-md bg-[#F5F5F7] px-2 py-1 tabular-nums">
-                                {meal.diners}p
+                              >
+                                <Check className="h-3 w-3 stroke-[3]" aria-hidden="true" />
                               </span>
+                              <span
+                                className={`flex-1 text-[13px] leading-snug ${
+                                  task.done
+                                    ? 'text-[#636366] line-through'
+                                    : 'font-medium text-[#111111]'
+                                }`}
+                              >
+                                {task.text}
+                              </span>
+                              {task.timing && (
+                                <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-[#636366]">
+                                  {task.timing}
+                                </span>
+                              )}
                             </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {(['almuerzo', 'cena'] as MealType[]).map((mealType, mealIdx) => {
+                    const meal = day[mealType];
+                    const isLunch = mealType === 'almuerzo';
+                    const label = isLunch ? 'Almuerzo' : 'Cena';
+                    const { badge, description } = splitMealTag(meal.tag);
+                    const recipeStepCount = meal.recipe?.steps.length ?? 0;
+
+                    return (
+                      <div
+                        key={meal.id}
+                        className={`px-4 py-3 ${
+                          mealIdx > 0 ? 'border-t border-black/[0.06]' : ''
+                        } ${meal.enabled ? '' : 'opacity-60'}`}
+                      >
+                        {/* LINE 1: ALMUERZO / CENA + active tag | switch + ⋯ */}
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5">
+                            <span className="text-xs font-semibold uppercase tracking-wider text-[#636366]">
+                              {label}
+                            </span>
+                            {meal.enabled && badge && (
+                              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-[#636366]">
+                                {badge === 'Parrilla' && (
+                                  <span
+                                    className="h-1.5 w-1.5 rounded-full bg-[#D97706]"
+                                    aria-hidden="true"
+                                  />
+                                )}
+                                {badge}
+                              </span>
+                            )}
                           </div>
 
-                          {/* Flat ingredient rows — ZERO X buttons, plain right quantity, line-clamp-2 note */}
-                          {meal.ingredients.length > 0 && (
-                            <AnimatedList className="mt-1 border-t border-black/[0.06]">
-                              {meal.ingredients.map((ing, idx) => {
-                                const qty = formatEntryQuantity(ing.quantity, ing.unit);
-                                return (
-                                  <li
-                                    key={ing.id}
-                                    className={
-                                      idx > 0 ? 'border-t border-black/[0.06]' : ''
-                                    }
-                                  >
-                                    <button
-                                      type="button"
-                                      disabled={shoppingMode}
-                                      onClick={() =>
-                                        setPickerTarget({
-                                          kind: 'meal',
-                                          dayDate: day.date,
-                                          mealType,
-                                          editing: ing,
-                                        })
-                                      }
-                                      className="flex min-h-[44px] w-full items-center justify-between gap-3 py-2.5 text-left active:bg-black/[0.03] disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0051D5]"
-                                    >
-                                      <div className="min-w-0 flex-1">
-                                        <div className="flex items-baseline gap-1.5">
-                                          <span className="text-[15px] font-medium text-[#111111]">
-                                            {ing.name}
-                                          </span>
-                                          {ing.assignee !== 'Sin asignar' && (
-                                            <span className="shrink-0 text-[11px] font-semibold uppercase text-[#636366]">
-                                              · {ing.assignee === 'Nicolás' ? 'N' : 'C'}
-                                            </span>
-                                          )}
-                                        </div>
-                                        {ing.note && (
-                                          <p className="mt-0.5 line-clamp-2 text-xs text-[#636366]">
-                                            {ing.note}
-                                          </p>
-                                        )}
-                                      </div>
-
-                                      {qty && (
-                                        <span className="shrink-0 whitespace-nowrap text-[14px] font-medium text-[#636366] tabular-nums">
-                                          {qty}
-                                        </span>
-                                      )}
-                                    </button>
-                                  </li>
-                                );
-                              })}
-                            </AnimatedList>
-                          )}
-
-                          {/* Meal Footer: + Plato (1-tap) and + Ingrediente */}
-                          {!shoppingMode && (
-                            <div className="mt-1 flex items-center gap-5 border-t border-black/[0.06] pt-1">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setPresetQuery('');
-                                  setPresetDishTarget({
-                                    dayDate: day.date,
-                                    mealType,
-                                  });
-                                }}
-                                className="inline-flex min-h-[44px] items-center gap-1 text-sm font-semibold text-[#0051D5] active:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+                          <div className="flex shrink-0 items-center gap-0.5">
+                            <button
+                              type="button"
+                              role="switch"
+                              aria-checked={meal.enabled}
+                              aria-label={`${meal.enabled ? 'Apagar' : 'Activar'} ${label} del ${formatDayHeading(day.date)}`}
+                              disabled={shoppingMode}
+                              onClick={() =>
+                                mutateMeal(
+                                  day.date,
+                                  mealType,
+                                  (m) => ({ ...m, enabled: !m.enabled }),
+                                  meal.enabled && meal.ingredients.length > 0
+                                    ? `${label} apagado`
+                                    : undefined
+                                )
+                              }
+                              className="inline-flex min-h-[44px] min-w-[50px] items-center justify-center rounded-xl disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+                            >
+                              <span
+                                className={`flex h-[26px] w-[44px] items-center rounded-full p-0.5 transition-colors ${
+                                  meal.enabled ? 'bg-[#0051D5]' : 'bg-black/15'
+                                }`}
                               >
-                                <Plus className="h-4 w-4" aria-hidden="true" />
-                                Plato
-                              </button>
+                                <span
+                                  className={`h-[22px] w-[22px] rounded-full bg-white shadow-xs transition-transform ${
+                                    meal.enabled ? 'translate-x-[18px]' : 'translate-x-0'
+                                  }`}
+                                />
+                              </span>
+                            </button>
 
+                            {meal.enabled && !shoppingMode && (
                               <button
                                 type="button"
                                 onClick={() =>
-                                  setPickerTarget({
-                                    kind: 'meal',
-                                    dayDate: day.date,
-                                    mealType,
-                                  })
+                                  setMealMenuTarget({ dayDate: day.date, mealType })
                                 }
-                                className="inline-flex min-h-[44px] items-center gap-1 text-sm font-semibold text-[#0051D5] active:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+                                aria-label={`Opciones de ${label} del ${formatDayHeading(day.date)}`}
+                                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#636366] hover:bg-black/[0.04] active:bg-black/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
                               >
-                                <Plus className="h-4 w-4" aria-hidden="true" />
-                                Ingrediente
+                                <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        {meal.enabled && (
+                          <div>
+                            {/* LINE 2: Dish title (plain non-editable text) + discreet 2p hit area */}
+                            <div className="flex items-center justify-between gap-2">
+                              <p className="min-w-0 flex-1 text-[16px] font-semibold leading-snug text-[#111111]">
+                                {description || (badge ? badge : 'Sin plato definido')}
+                              </p>
+
+                              <button
+                                type="button"
+                                disabled={shoppingMode}
+                                onClick={() =>
+                                  setMealMenuTarget({ dayDate: day.date, mealType })
+                                }
+                                aria-label={`Ajustar comensales (${meal.diners} personas)`}
+                                className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-end rounded-xl text-xs font-semibold text-[#636366] hover:text-[#111111] disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+                              >
+                                <span className="rounded-md bg-[#F5F5F7] px-2 py-1 tabular-nums">
+                                  {meal.diners}p
+                                </span>
                               </button>
                             </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-          ))}
+
+                            {/* Flat ingredient rows — ZERO X buttons, plain right quantity, line-clamp-2 note */}
+                            {meal.ingredients.length > 0 && (
+                              <AnimatedList className="mt-1 border-t border-black/[0.06]">
+                                {meal.ingredients.map((ing, idx) => {
+                                  const qty = formatEntryQuantity(ing.quantity, ing.unit);
+                                  return (
+                                    <li
+                                      key={ing.id}
+                                      className={
+                                        idx > 0 ? 'border-t border-black/[0.06]' : ''
+                                      }
+                                    >
+                                      <button
+                                        type="button"
+                                        disabled={shoppingMode}
+                                        onClick={() =>
+                                          setPickerTarget({
+                                            kind: 'meal',
+                                            dayDate: day.date,
+                                            mealType,
+                                            editing: ing,
+                                          })
+                                        }
+                                        className="flex min-h-[44px] w-full items-center justify-between gap-3 py-2.5 text-left active:bg-black/[0.03] disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0051D5]"
+                                      >
+                                        <div className="min-w-0 flex-1">
+                                          <div className="flex items-baseline gap-1.5">
+                                            <span className="text-[15px] font-medium text-[#111111]">
+                                              {ing.name}
+                                            </span>
+                                            {ing.assignee !== 'Sin asignar' && (
+                                              <span className="shrink-0 text-[11px] font-semibold uppercase text-[#636366]">
+                                                · {ing.assignee === 'Nicolás' ? 'N' : 'C'}
+                                              </span>
+                                            )}
+                                          </div>
+                                          {ing.note && (
+                                            <p className="mt-0.5 line-clamp-2 text-xs text-[#636366]">
+                                              {ing.note}
+                                            </p>
+                                          )}
+                                        </div>
+
+                                        {qty && (
+                                          <span className="shrink-0 whitespace-nowrap text-[14px] font-medium text-[#636366] tabular-nums">
+                                            {qty}
+                                          </span>
+                                        )}
+                                      </button>
+                                    </li>
+                                  );
+                                })}
+                              </AnimatedList>
+                            )}
+
+                            {/* Meal Footer: + Plato (1-tap), + Ingrediente, and Receta (Modo Cocina) */}
+                            {!shoppingMode ? (
+                              <div className="mt-1 flex items-center justify-between gap-2 border-t border-black/[0.06] pt-1">
+                                <div className="flex items-center gap-4">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setPresetQuery('');
+                                      setPresetDishTarget({
+                                        dayDate: day.date,
+                                        mealType,
+                                      });
+                                    }}
+                                    className="inline-flex min-h-[44px] items-center gap-1 text-sm font-semibold text-[#0051D5] active:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+                                  >
+                                    <Plus className="h-4 w-4" aria-hidden="true" />
+                                    Plato
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setPickerTarget({
+                                        kind: 'meal',
+                                        dayDate: day.date,
+                                        mealType,
+                                      })
+                                    }
+                                    className="inline-flex min-h-[44px] items-center gap-1 text-sm font-semibold text-[#0051D5] active:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+                                  >
+                                    <Plus className="h-4 w-4" aria-hidden="true" />
+                                    Ingrediente
+                                  </button>
+                                </div>
+
+                                {recipeStepCount > 0 && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setRecipeTarget({
+                                        dayDate: day.date,
+                                        mealType,
+                                      })
+                                    }
+                                    className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-[#0051D5] tabular-nums active:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+                                  >
+                                    <BookOpen className="h-4 w-4" aria-hidden="true" />
+                                    <span>Receta ({recipeStepCount})</span>
+                                  </button>
+                                )}
+                              </div>
+                            ) : recipeStepCount > 0 ? (
+                              <div className="mt-1 border-t border-black/[0.06] pt-1">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setRecipeTarget({
+                                      dayDate: day.date,
+                                      mealType,
+                                    })
+                                  }
+                                  className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-[#0051D5] tabular-nums active:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+                                >
+                                  <BookOpen className="h-4 w-4" aria-hidden="true" />
+                                  <span>Ver receta ({recipeStepCount} pasos)</span>
+                                </button>
+                              </div>
+                            ) : null}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            );
+          })}
         </div>
 
         {/* Extras del viaje column (below days on mobile, sticky sidebar on lg+) */}
@@ -1058,6 +1235,21 @@ export function ViajeTab({
 
             {/* Secondary slot actions */}
             <div className="space-y-2 border-t border-black/[0.06] pt-4">
+              <button
+                type="button"
+                onClick={() => {
+                  const target = mealMenuTarget;
+                  setMealMenuTarget(null);
+                  setRecipeTarget(target);
+                }}
+                className="flex min-h-[48px] w-full items-center gap-3 rounded-xl bg-[#F5F5F7] px-4 text-sm font-semibold text-[#111111] active:bg-black/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+              >
+                <BookOpen className="h-4 w-4 text-[#0051D5]" aria-hidden="true" />
+                {activeMenuMeal.recipe?.steps.length
+                  ? `Ver / editar receta (${activeMenuMeal.recipe.steps.length} pasos)`
+                  : 'Agregar receta paso a paso'}
+              </button>
+
               {activeMenuMeal.ingredients.length > 0 && (
                 <button
                   type="button"
@@ -1073,6 +1265,7 @@ export function ViajeTab({
                       suggestedName: suggested,
                       tag: activeMenuParsedTag.badge ?? undefined,
                       baseDiners: activeMenuMeal.diners,
+                      recipe: cloneRecipe(activeMenuMeal.recipe),
                     });
                     setComboNameInput(suggested);
                   }}
@@ -1083,7 +1276,7 @@ export function ViajeTab({
                 </button>
               )}
 
-              {(activeMenuMeal.ingredients.length > 0 || activeMenuMeal.tag) && (
+              {(activeMenuMeal.ingredients.length > 0 || activeMenuMeal.tag || activeMenuMeal.recipe) && (
                 <button
                   type="button"
                   onClick={() => {
@@ -1096,6 +1289,7 @@ export function ViajeTab({
                         ...m,
                         tag: '',
                         ingredients: [],
+                        recipe: undefined,
                       }),
                       'Turno vaciado'
                     );
@@ -1550,6 +1744,38 @@ export function ViajeTab({
           </form>
         )}
       </BottomSheet>
+
+      {/* Recipe Sheet (Modo Cocina) */}
+      <RecipeSheet
+        open={recipeTarget !== null && activeRecipeMeal !== null}
+        mealKey={
+          recipeTarget
+            ? `${activeTrip.id}-${recipeTarget.dayDate}-${recipeTarget.mealType}`
+            : ''
+        }
+        title={
+          activeRecipeParsedTag.description ||
+          activeRecipeParsedTag.badge ||
+          (recipeTarget?.mealType === 'almuerzo' ? 'Almuerzo' : 'Cena')
+        }
+        subtitle={
+          recipeTarget
+            ? `${recipeTarget.mealType === 'almuerzo' ? 'Almuerzo' : 'Cena'} · ${formatDayHeading(recipeTarget.dayDate)}`
+            : undefined
+        }
+        ingredients={activeRecipeMeal?.ingredients ?? []}
+        recipe={activeRecipeMeal?.recipe}
+        readOnly={shoppingMode}
+        onSaveRecipe={(nextRecipe) => {
+          if (!recipeTarget) return;
+          handleSaveMealRecipe(
+            recipeTarget.dayDate,
+            recipeTarget.mealType,
+            nextRecipe
+          );
+        }}
+        onClose={() => setRecipeTarget(null)}
+      />
 
       {/* Delete Trip Confirmation Modal */}
       <ConfirmModal

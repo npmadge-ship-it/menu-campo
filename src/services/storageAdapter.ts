@@ -3,7 +3,10 @@ import type {
   AppData,
   Combo,
   HouseBasic,
+  MealRecipe,
+  PrepTask,
   ShoppingItemState,
+  ShoppingPriceEstimate,
   SyncMode,
   SyncStatus,
   Trip,
@@ -12,8 +15,10 @@ import {
   CURRENT_DATA_VERSION,
   LEGACY_SEED_TRIP_ID,
   PRESET_COMBOS,
+  SEED_BASICS,
   SEED_CATALOG,
   SEED_TRIP_6D_ID,
+  cloneRecipe,
   createInitialAppData,
   createSeedTrip,
 } from '../data/seedData';
@@ -57,16 +62,36 @@ export function getFirebaseEnvConfig(): FirebaseEnvConfig | null {
 
 /**
  * Idempotently merges the 9 calibrated preset meals (preset-*) by ID without
- * overwriting or duplicating existing user combos.
+ * overwriting or duplicating user custom combos. When `refreshExisting` is true
+ * (during V3 -> V4 upgrade), existing preset-* dishes are refreshed with updated
+ * ingredients and step-by-step recipes while user custom combos stay untouched.
  */
-export function mergePresetCombos(existingCombos: Combo[]): Combo[] {
-  const existingIds = new Set(existingCombos.map((c) => c.id));
-  const merged = [...existingCombos];
+export function mergePresetCombos(
+  existingCombos: Combo[],
+  refreshExisting = false
+): Combo[] {
+  const presetMap = new Map(PRESET_COMBOS.map((p) => [p.id, p]));
+  const existingIds = new Set<string>();
+
+  const merged = existingCombos.map((combo) => {
+    existingIds.add(combo.id);
+    if (refreshExisting && presetMap.has(combo.id)) {
+      const updated = presetMap.get(combo.id)!;
+      return {
+        ...updated,
+        items: updated.items.map((item) => ({ ...item })),
+        recipe: cloneRecipe(updated.recipe),
+      };
+    }
+    return combo;
+  });
+
   for (const preset of PRESET_COMBOS) {
     if (!existingIds.has(preset.id)) {
       merged.push({
         ...preset,
         items: preset.items.map((item) => ({ ...item })),
+        recipe: cloneRecipe(preset.recipe),
       });
     }
   }
@@ -206,6 +231,70 @@ export function mergeOfflineAppData(localData: AppData, remoteData: AppData): Ap
   };
 }
 
+function sanitizeRecipe(raw: unknown): MealRecipe | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const r = raw as Partial<MealRecipe>;
+  const steps = Array.isArray(r.steps)
+    ? r.steps.filter((s): s is string => typeof s === 'string' && s.trim().length > 0)
+    : [];
+  const generalNote =
+    typeof r.generalNote === 'string' && r.generalNote.trim() ? r.generalNote : undefined;
+  let tips: MealRecipe['tips'];
+  if (r.tips && typeof r.tips === 'object') {
+    const t = r.tips as Partial<NonNullable<MealRecipe['tips']>>;
+    const bullets = Array.isArray(t.bullets)
+      ? t.bullets.filter((b): b is string => typeof b === 'string' && b.trim().length > 0)
+      : [];
+    if (typeof t.title === 'string' && t.title.trim() && bullets.length > 0) {
+      tips = { title: t.title.trim(), bullets };
+    }
+  }
+  if (steps.length === 0 && !tips && !generalNote) return undefined;
+  return { steps, ...(tips ? { tips } : {}), ...(generalNote ? { generalNote } : {}) };
+}
+
+function sanitizePrepTasks(raw: unknown): PrepTask[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const tasks: PrepTask[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const t = item as Partial<PrepTask>;
+    if (typeof t.id === 'string' && typeof t.text === 'string' && t.text.trim()) {
+      tasks.push({
+        id: t.id,
+        text: t.text,
+        done: Boolean(t.done),
+        ...(typeof t.timing === 'string' && t.timing.trim() ? { timing: t.timing } : {}),
+      });
+    }
+  }
+  return tasks.length > 0 ? tasks : undefined;
+}
+
+function sanitizeShoppingEstimates(
+  raw: unknown
+): Record<string, ShoppingPriceEstimate> | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const result: Record<string, ShoppingPriceEstimate> = {};
+  for (const [key, val] of Object.entries(raw as Record<string, unknown>)) {
+    if (!val || typeof val !== 'object') continue;
+    const v = val as Partial<ShoppingPriceEstimate>;
+    result[key] = {
+      ...(typeof v.purchaseFormat === 'string' ? { purchaseFormat: v.purchaseFormat } : {}),
+      ...(typeof v.checkoutPrice === 'number' && Number.isFinite(v.checkoutPrice)
+        ? { checkoutPrice: v.checkoutPrice }
+        : {}),
+      ...(typeof v.proratedPrice === 'number' && Number.isFinite(v.proratedPrice)
+        ? { proratedPrice: v.proratedPrice }
+        : {}),
+      ...(typeof v.volatile === 'boolean' ? { volatile: v.volatile } : {}),
+      ...(typeof v.buyNote === 'string' ? { buyNote: v.buyNote } : {}),
+      ...(typeof v.optional === 'boolean' ? { optional: v.optional } : {}),
+    };
+  }
+  return Object.keys(result).length > 0 ? result : undefined;
+}
+
 function sanitizeTrip(rawTrip: unknown): Trip | null {
   if (!rawTrip || typeof rawTrip !== 'object') return null;
   const t = rawTrip as Partial<Trip>;
@@ -215,26 +304,43 @@ function sanitizeTrip(rawTrip: unknown): Trip | null {
   const days = Array.isArray(t.days)
     ? t.days
         .filter((d): d is Trip['days'][number] => Boolean(d && typeof d === 'object' && typeof d.date === 'string'))
-        .map((d) => ({
-          date: d.date,
-          almuerzo: {
-            id: d.almuerzo?.id || `${d.date}-almuerzo`,
-            type: 'almuerzo' as const,
-            enabled: d.almuerzo?.enabled ?? true,
-            diners: typeof d.almuerzo?.diners === 'number' && d.almuerzo.diners > 0 ? d.almuerzo.diners : 2,
-            tag: typeof d.almuerzo?.tag === 'string' ? d.almuerzo.tag : '',
-            ingredients: Array.isArray(d.almuerzo?.ingredients) ? d.almuerzo.ingredients : [],
-          },
-          cena: {
-            id: d.cena?.id || `${d.date}-cena`,
-            type: 'cena' as const,
-            enabled: d.cena?.enabled ?? true,
-            diners: typeof d.cena?.diners === 'number' && d.cena.diners > 0 ? d.cena.diners : 2,
-            tag: typeof d.cena?.tag === 'string' ? d.cena.tag : '',
-            ingredients: Array.isArray(d.cena?.ingredients) ? d.cena.ingredients : [],
-          },
-        }))
+        .map((d) => {
+          const prepTasks = sanitizePrepTasks(d.prepTasks);
+          const almRecipe = sanitizeRecipe(d.almuerzo?.recipe);
+          const cenRecipe = sanitizeRecipe(d.cena?.recipe);
+          return {
+            date: d.date,
+            ...(prepTasks ? { prepTasks } : {}),
+            almuerzo: {
+              id: d.almuerzo?.id || `${d.date}-almuerzo`,
+              type: 'almuerzo' as const,
+              enabled: d.almuerzo?.enabled ?? true,
+              diners: typeof d.almuerzo?.diners === 'number' && d.almuerzo.diners > 0 ? d.almuerzo.diners : 2,
+              tag: typeof d.almuerzo?.tag === 'string' ? d.almuerzo.tag : '',
+              ingredients: Array.isArray(d.almuerzo?.ingredients) ? d.almuerzo.ingredients : [],
+              ...(almRecipe ? { recipe: almRecipe } : {}),
+            },
+            cena: {
+              id: d.cena?.id || `${d.date}-cena`,
+              type: 'cena' as const,
+              enabled: d.cena?.enabled ?? true,
+              diners: typeof d.cena?.diners === 'number' && d.cena.diners > 0 ? d.cena.diners : 2,
+              tag: typeof d.cena?.tag === 'string' ? d.cena.tag : '',
+              ingredients: Array.isArray(d.cena?.ingredients) ? d.cena.ingredients : [],
+              ...(cenRecipe ? { recipe: cenRecipe } : {}),
+            },
+          };
+        })
     : [];
+
+  const generalNotes = Array.isArray(t.generalNotes)
+    ? t.generalNotes.filter((n): n is string => typeof n === 'string' && n.trim().length > 0)
+    : undefined;
+  const inHouseNotes =
+    typeof t.inHouseNotes === 'string' && t.inHouseNotes.trim()
+      ? t.inHouseNotes
+      : undefined;
+  const shoppingEstimates = sanitizeShoppingEstimates(t.shoppingEstimates);
 
   return {
     id: t.id,
@@ -250,6 +356,9 @@ function sanitizeTrip(rawTrip: unknown): Trip | null {
       t.shoppingState && typeof t.shoppingState === 'object' && !Array.isArray(t.shoppingState)
         ? t.shoppingState
         : {},
+    ...(generalNotes && generalNotes.length > 0 ? { generalNotes } : {}),
+    ...(inHouseNotes ? { inHouseNotes } : {}),
+    ...(shoppingEstimates ? { shoppingEstimates } : {}),
     createdAt: typeof t.createdAt === 'string' ? t.createdAt : now,
     updatedAt: typeof t.updatedAt === 'string' ? t.updatedAt : now,
   };
@@ -269,9 +378,9 @@ export function isValidAppData(raw: unknown): raw is AppData {
 }
 
 /**
- * Safely migrates V1/V2 payloads, merges missing catalog items and the 9 calibrated
- * preset meals (idempotent by ID), and non-destructively adds & activates the 6-day
- * seed trip if the legacy "Finde en el campo" seed trip is present in old caches.
+ * Safely migrates V1/V2/V3 payloads, merges missing catalog items, house basics,
+ * and the 9 calibrated preset meals (idempotent by ID), and non-destructively
+ * upgrades the seeded 6-day trip to the audited V4 menu + recipes + price estimates.
  */
 export function normalizeAppData(raw: unknown): AppData {
   if (!isValidAppData(raw)) {
@@ -286,19 +395,45 @@ export function normalizeAppData(raw: unknown): AppData {
     return createInitialAppData();
   }
 
-  // Merge any newly added seed catalog items
+  const incomingVersion = typeof raw.version === 'number' ? raw.version : 1;
+
+  // Merge missing seed catalog items + enrich with defaultEstimate & XL wraps rename
+  const seedById = new Map(SEED_CATALOG.map((c) => [c.id, c]));
   const existingIds = new Set(raw.catalog.map((c) => c.id));
   const existingNames = new Set(raw.catalog.map((c) => normalizeText(c.name)));
-  const mergedCatalog = [...raw.catalog];
+  const mergedCatalog = raw.catalog.map((item) => {
+    const seedMatch = seedById.get(item.id);
+    if (!seedMatch) return item;
+    const upgradedName =
+      item.id === 'cat-tortillas-wraps' && item.name === 'Tortillas/wraps'
+        ? seedMatch.name
+        : item.name;
+    return {
+      ...item,
+      name: upgradedName,
+      defaultEstimate: item.defaultEstimate ?? seedMatch.defaultEstimate,
+    };
+  });
   for (const seedItem of SEED_CATALOG) {
     if (!existingIds.has(seedItem.id) && !existingNames.has(normalizeText(seedItem.name))) {
       mergedCatalog.push({ ...seedItem });
     }
   }
 
-  const incomingVersion = typeof raw.version === 'number' ? raw.version : 1;
+  // Merge missing seed basics (e.g. bas-iniciador) without overriding needed flags
+  const existingBasicIds = new Set(raw.basics.map((b) => b.id));
+  const existingBasicNames = new Set(raw.basics.map((b) => normalizeText(b.name)));
+  let basics: HouseBasic[] = [...raw.basics];
+  for (const seedBasic of SEED_BASICS) {
+    if (
+      !existingBasicIds.has(seedBasic.id) &&
+      !existingBasicNames.has(normalizeText(seedBasic.name))
+    ) {
+      basics.push({ ...seedBasic });
+    }
+  }
+
   let activeTripId = raw.activeTripId;
-  let basics = raw.basics;
 
   // V1 -> V2+ anti-old-cache migration: add & activate 6-day trip non-destructively
   const hasLegacySeedTrip = sanitizedTrips.some(
@@ -317,12 +452,19 @@ export function normalizeAppData(raw: unknown): AppData {
     basics = basics.map((b) =>
       b.id === 'bas-carbon' ? { ...b, needed: false } : b
     );
+  } else if (incomingVersion < CURRENT_DATA_VERSION && hasNew6DaySeedTrip) {
+    // V3 -> V4 migration (User choice A1): replace preloaded 6-day trip with audited V4 version
+    // while keeping all custom user trips untouched.
+    const auditedSixDayTrip = createSeedTrip();
+    sanitizedTrips = sanitizedTrips.map((t) =>
+      t.id === SEED_TRIP_6D_ID ? auditedSixDayTrip : t
+    );
   }
 
-  // V2 -> V3 idempotent merge of the 9 calibrated 2p preset dishes by ID
+  // V2/V3 -> V4 idempotent merge / refresh of the 9 calibrated 2p preset dishes + recipes
   const mergedCombos =
     incomingVersion < CURRENT_DATA_VERSION
-      ? mergePresetCombos(raw.combos)
+      ? mergePresetCombos(raw.combos, incomingVersion < 4)
       : raw.combos;
 
   const hasActive = sanitizedTrips.some((t) => t.id === activeTripId);

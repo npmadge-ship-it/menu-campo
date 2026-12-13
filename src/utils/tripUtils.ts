@@ -1,21 +1,41 @@
-import type { AppData, Trip } from '../types';
+import { cloneRecipe } from '../data/seedData';
+import type { AppData, ShoppingPriceEstimate, Trip } from '../types';
 import { createId } from './textUtils';
 
 /**
- * Clones a trip's structure, meals, and extras with fresh IDs while resetting
- * all shopping check-offs (shoppingState) and quick items back to pending.
+ * Clones a trip's structure, meals, recipes, prep tasks, and extras with fresh IDs
+ * while resetting all shopping check-offs (`shoppingState`), `prepTasks[].done`,
+ * and quick items back to pending.
  */
 export function duplicateTrip(sourceTrip: Trip): Trip {
   const now = new Date().toISOString();
+  let clonedEstimates: Record<string, ShoppingPriceEstimate> | undefined;
+  if (sourceTrip.shoppingEstimates) {
+    clonedEstimates = {};
+    for (const [k, v] of Object.entries(sourceTrip.shoppingEstimates)) {
+      clonedEstimates[k] = { ...v };
+    }
+  }
+
   return {
     ...sourceTrip,
     id: createId('trip'),
     name: `${sourceTrip.name} (copia)`,
+    generalNotes: sourceTrip.generalNotes ? [...sourceTrip.generalNotes] : undefined,
+    shoppingEstimates: clonedEstimates,
     days: sourceTrip.days.map((day) => ({
       date: day.date,
+      prepTasks: day.prepTasks
+        ? day.prepTasks.map((task) => ({
+            ...task,
+            id: createId('prep'),
+            done: false,
+          }))
+        : undefined,
       almuerzo: {
         ...day.almuerzo,
         id: createId('meal'),
+        recipe: cloneRecipe(day.almuerzo.recipe),
         ingredients: day.almuerzo.ingredients.map((i) => ({
           ...i,
           id: createId('ing'),
@@ -24,6 +44,7 @@ export function duplicateTrip(sourceTrip: Trip): Trip {
       cena: {
         ...day.cena,
         id: createId('meal'),
+        recipe: cloneRecipe(day.cena.recipe),
         ingredients: day.cena.ingredients.map((i) => ({
           ...i,
           id: createId('ing'),

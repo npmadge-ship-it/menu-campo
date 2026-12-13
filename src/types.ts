@@ -52,11 +52,39 @@ export type MealType = 'almuerzo' | 'cena';
 export const QUICK_MEAL_TAGS = ['Parrilla', 'Sobras', 'Comer afuera'] as const;
 export type QuickMealTag = (typeof QUICK_MEAL_TAGS)[number];
 
+export interface ShoppingPriceEstimate {
+  purchaseFormat?: string;
+  checkoutPrice?: number;
+  proratedPrice?: number;
+  volatile?: boolean;
+  buyNote?: string;
+  optional?: boolean;
+}
+
+export interface PrepTask {
+  id: string;
+  text: string;
+  done: boolean;
+  timing?: string;
+}
+
+export interface RecipeNoteSection {
+  title: string;
+  bullets: string[];
+}
+
+export interface MealRecipe {
+  steps: string[];
+  tips?: RecipeNoteSection;
+  generalNote?: string;
+}
+
 export interface CatalogItem {
   id: string;
   name: string;
   category: Category;
   defaultUnit: Unit;
+  defaultEstimate?: ShoppingPriceEstimate;
 }
 
 export interface HouseBasic {
@@ -97,6 +125,7 @@ export interface Combo {
   /** Reference diner count for scaling (defaults to 2). */
   baseDiners?: number;
   items: ComboItem[];
+  recipe?: MealRecipe;
 }
 
 export interface MealSlot {
@@ -106,10 +135,12 @@ export interface MealSlot {
   diners: number;
   tag: string;
   ingredients: IngredientEntry[];
+  recipe?: MealRecipe;
 }
 
 export interface TripDay {
   date: string; // YYYY-MM-DD
+  prepTasks?: PrepTask[];
   almuerzo: MealSlot;
   cena: MealSlot;
 }
@@ -126,6 +157,9 @@ export interface ShoppingItemState {
   overrideNote?: string;
   overrideQuantity?: number;
   overrideUnit?: Unit;
+  actualPrice?: number;
+  inHouseZero?: boolean;
+  overrideCheckoutPrice?: number;
 }
 
 export interface Trip {
@@ -138,6 +172,9 @@ export interface Trip {
   extras: IngredientEntry[];
   quickItems: IngredientEntry[];
   shoppingState: Record<string, ShoppingItemState>;
+  generalNotes?: string[];
+  inHouseNotes?: string;
+  shoppingEstimates?: Record<string, ShoppingPriceEstimate>;
   createdAt: string;
   updatedAt: string;
 }
@@ -191,6 +228,13 @@ export interface AggregatedShoppingItem {
   previouslyBoughtDisplay?: string;
   /** Delta-Safe context: remaining quantity needed (e.g. "+2 und"). */
   deltaRemainingDisplay?: string;
+  purchaseFormat?: string;
+  estimatedCheckoutPrice?: number;
+  estimatedProratedPrice?: number;
+  actualPrice?: number;
+  volatile?: boolean;
+  buyNote?: string;
+  inHouseZero?: boolean;
   sources: ShoppingSourceTrace[];
 }
 

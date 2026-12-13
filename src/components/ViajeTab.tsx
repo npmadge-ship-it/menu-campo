@@ -12,10 +12,12 @@ import {
   Info,
   Lock,
   Minus,
+  Moon,
   MoreHorizontal,
   Pencil,
   Plus,
   Search,
+  Sun,
   Trash2,
   Users,
 } from 'lucide-react';
@@ -760,9 +762,9 @@ export function ViajeTab({
       )}
 
       {/* Sticky horizontal day chips bar with scroll-spy + aria-current */}
-      <div className="sticky top-12 z-20 -mx-3 border-b border-black/[0.06] bg-[#ECEAE4]/94 px-3 py-1.5 backdrop-blur-md md:-mx-5 md:px-5">
+      <div className="sticky top-12 z-20 -mx-3 border-b border-[#1B1E1C]/[0.09] bg-[#ECEAE4]/94 px-3 py-1.5 backdrop-blur-md md:-mx-5 md:px-5">
         <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
-          {activeTrip.days.map((day) => {
+          {activeTrip.days.map((day, idx) => {
             const active = activeDayChip === day.date;
             return (
               <button
@@ -773,10 +775,10 @@ export function ViajeTab({
                 className={`min-h-[44px] shrink-0 rounded-full border px-3.5 text-xs font-semibold tabular-nums transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631] focus-visible:ring-offset-1 ${
                   active
                     ? 'border-[#1E5631] bg-[#1E5631] text-white'
-                    : 'border-black/[0.06] bg-white text-[#575A55] hover:text-[#1B1E1C] active:bg-black/[0.05]'
+                    : 'border-[#1B1E1C]/[0.09] bg-white text-[#575A55] hover:text-[#1B1E1C] active:bg-black/[0.05]'
                 }`}
               >
-                {formatDayChip(day.date)}
+                D{idx + 1} · {formatDayChip(day.date)}
               </button>
             );
           })}
@@ -787,7 +789,7 @@ export function ViajeTab({
             className={`min-h-[44px] shrink-0 rounded-full border px-3.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631] focus-visible:ring-offset-1 lg:hidden ${
               activeDayChip === 'extras'
                 ? 'border-[#1E5631] bg-[#1E5631] text-white'
-                : 'border-black/[0.06] bg-white text-[#575A55] hover:text-[#1B1E1C] active:bg-black/[0.05]'
+                : 'border-[#1B1E1C]/[0.09] bg-white text-[#575A55] hover:text-[#1B1E1C] active:bg-black/[0.05]'
             }`}
           >
             Extras
@@ -796,36 +798,60 @@ export function ViajeTab({
       </div>
 
       {/* Main content: 1 column on mobile/tablet, 2 columns (Days + sticky Extras) on lg+ */}
-      <div className="space-y-6 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-6 lg:space-y-0">
-        {/* Days column */}
-        <div className="space-y-5">
-          {activeTrip.days.map((day) => {
+      <div className="space-y-8 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-6 lg:space-y-0">
+        {/* Days column — generous chapter separation between days */}
+        <div className="space-y-9">
+          {activeTrip.days.map((day, dayIdx) => {
             const prepTasks = day.prepTasks ?? [];
             const prepDoneCount = prepTasks.filter((t) => t.done).length;
+            const hasGrill =
+              splitMealTag(day.almuerzo.tag).badge === 'Parrilla' ||
+              splitMealTag(day.cena.tag).badge === 'Parrilla';
 
             return (
               <section
                 key={day.date}
                 id={`day-${day.date}`}
                 data-day-section={day.date}
-                className="scroll-mt-28"
+                className={`scroll-mt-28 ${
+                  dayIdx > 0 ? 'border-t border-[#1B1E1C]/[0.12] pt-6' : ''
+                }`}
               >
-                <h2 className="mb-1.5 px-1 text-[13px] font-semibold uppercase tracking-wide text-[#575A55]">
-                  {formatDayHeading(day.date)}
-                </h2>
+                {/* Bold Day Chapter Header */}
+                <div className="mb-3 flex items-center justify-between gap-2 px-0.5">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span className="inline-flex shrink-0 items-center rounded-full bg-[#1E5631] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white tabular-nums">
+                      Día {dayIdx + 1}
+                    </span>
+                    <h2 className="truncate text-[18px] font-bold tracking-tight text-[#1B1E1C]">
+                      {formatDayHeading(day.date)}
+                    </h2>
+                  </div>
 
-                <div className="overflow-hidden rounded-2xl border border-[#1B1E1C]/[0.08] bg-white shadow-[0_1px_2px_rgba(27,30,28,0.04)]">
+                  {hasGrill && (
+                    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#D97706]/25 bg-[#FBF6EC] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-[#92400E]">
+                      <span
+                        className="h-1.5 w-1.5 rounded-full bg-[#D97706]"
+                        aria-hidden="true"
+                      />
+                      Parrilla
+                    </span>
+                  )}
+                </div>
+
+                {/* Tight internal grouping (space-y-2.5) vs wide 36px gap between days */}
+                <div className="space-y-2.5">
                   {prepTasks.length > 0 && (
-                    <div className="border-b border-black/[0.06] bg-[#F4F2EC] px-4 py-2">
+                    <div className="overflow-hidden rounded-2xl border border-[#1B1E1C]/[0.1] bg-[#F4F2EC] px-4 py-2">
                       <div className="mb-0.5 flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#575A55]">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-[#575A55]">
                           Logística previa
                         </span>
                         <span className="text-[11px] font-semibold text-[#575A55] tabular-nums">
                           {prepDoneCount}/{prepTasks.length}
                         </span>
                       </div>
-                      <ul className="divide-y divide-black/[0.05]">
+                      <ul className="divide-y divide-black/[0.06]">
                         {prepTasks.map((task) => (
                           <li key={task.id}>
                             <button
@@ -864,7 +890,7 @@ export function ViajeTab({
                     </div>
                   )}
 
-                  {(['almuerzo', 'cena'] as MealType[]).map((mealType, mealIdx) => {
+                  {(['almuerzo', 'cena'] as MealType[]).map((mealType) => {
                     const meal = day[mealType];
                     const isLunch = mealType === 'almuerzo';
                     const label = isLunch ? 'Almuerzo' : 'Cena';
@@ -874,18 +900,41 @@ export function ViajeTab({
                     return (
                       <div
                         key={meal.id}
-                        className={`px-4 py-3 ${
-                          mealIdx > 0 ? 'border-t border-black/[0.06]' : ''
-                        } ${meal.enabled ? '' : 'opacity-60'}`}
+                        className={`overflow-hidden rounded-2xl border border-[#1B1E1C]/[0.09] bg-white shadow-[0_1px_2px_rgba(27,30,28,0.05)] ${
+                          meal.enabled ? '' : 'opacity-65'
+                        }`}
                       >
-                        {/* LINE 1: ALMUERZO / CENA + active tag | switch + ⋯ */}
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5">
-                            <span className="text-xs font-semibold uppercase tracking-wider text-[#575A55]">
+                        {/* Distinct tinted meal band: warm sunlit cream for Almuerzo, cool twilight slate for Cena */}
+                        <div
+                          className={`flex items-center justify-between gap-2 px-4 py-1.5 ${
+                            isLunch
+                              ? 'bg-[#FBF6EC] text-[#92400E]'
+                              : 'bg-[#EEF1F6] text-[#334155]'
+                          } ${
+                            meal.enabled
+                              ? isLunch
+                                ? 'border-b border-[#D97706]/15'
+                                : 'border-b border-[#334155]/12'
+                              : ''
+                          }`}
+                        >
+                          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+                            {isLunch ? (
+                              <Sun
+                                className="h-4 w-4 shrink-0 text-[#B45309]"
+                                aria-hidden="true"
+                              />
+                            ) : (
+                              <Moon
+                                className="h-4 w-4 shrink-0 text-[#334155]"
+                                aria-hidden="true"
+                              />
+                            )}
+                            <span className="text-xs font-bold uppercase tracking-wider">
                               {label}
                             </span>
                             {meal.enabled && badge && (
-                              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-[#575A55]">
+                              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#575A55]">
                                 {badge === 'Parrilla' && (
                                   <span
                                     className="h-1.5 w-1.5 rounded-full bg-[#D97706]"
@@ -936,7 +985,7 @@ export function ViajeTab({
                                   setMealMenuTarget({ dayDate: day.date, mealType })
                                 }
                                 aria-label={`Opciones de ${label} del ${formatDayHeading(day.date)}`}
-                                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#575A55] hover:bg-black/[0.04] active:bg-black/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
+                                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#575A55] hover:bg-black/[0.05] active:bg-black/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E5631]"
                               >
                                 <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
                               </button>
@@ -945,8 +994,8 @@ export function ViajeTab({
                         </div>
 
                         {meal.enabled && (
-                          <div>
-                            {/* LINE 2: Dish title (plain non-editable text) + discreet 2p hit area */}
+                          <div className="px-4 pt-2 pb-2.5">
+                            {/* Dish title (plain non-editable text) + discreet 2p hit area */}
                             <div className="flex items-center justify-between gap-2">
                               <p className="min-w-0 flex-1 text-[16px] font-semibold leading-snug text-[#1B1E1C]">
                                 {description || (badge ? badge : 'Sin plato definido')}

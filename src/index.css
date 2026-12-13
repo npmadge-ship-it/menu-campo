@@ -3,10 +3,11 @@
 @layer base {
   html,
   body {
-    background-color: #f7f8f5;
-    color: #1c1f1a;
+    background-color: #f2f2f7;
+    color: #1c1c1e;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
     -webkit-tap-highlight-color: transparent;
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   /* Prevent accidental iOS Safari auto-zoom on form controls */

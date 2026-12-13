@@ -116,6 +116,8 @@ export interface ShoppingItemState {
   checkedAt?: string;
   overrideAssignee?: Assignee;
   overrideNote?: string;
+  overrideQuantity?: number;
+  overrideUnit?: Unit;
 }
 
 export interface Trip {
@@ -165,9 +167,14 @@ export interface AggregatedShoppingItem {
   name: string;
   category: Category;
   displayQuantity: string;
+  /** Auto-summed quantity before any manual override in Compras. */
+  autoDisplayQuantity: string;
+  overrideQuantity?: number;
+  overrideUnit?: Unit;
   quantitySignature: string;
   fingerprint: QuantityFingerprint;
   assignee: Assignee;
+  /** Displayed on main row only when manual shopping note or single-source item. */
   note: string;
   checked: boolean;
   /** True when the item was checked earlier but more quantity was added afterwards. */

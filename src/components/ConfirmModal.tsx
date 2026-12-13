@@ -23,12 +23,12 @@ export function ConfirmModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center"
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-modal-title"
     >
-      <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl">
+      <div className="w-full max-w-sm rounded-2xl border border-[#E5E5EA] bg-white p-5 shadow-2xl">
         <div className="flex items-start gap-3">
           {destructive && (
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-700">
@@ -38,11 +38,11 @@ export function ConfirmModal({
           <div className="min-w-0 flex-1">
             <h2
               id="confirm-modal-title"
-              className="text-lg font-semibold text-stone-900"
+              className="text-lg font-semibold text-[#1C1C1E]"
             >
               {title}
             </h2>
-            <p className="mt-1.5 text-sm leading-relaxed text-stone-600">
+            <p className="mt-1.5 text-sm leading-relaxed text-[#636366]">
               {description}
             </p>
           </div>
@@ -52,15 +52,17 @@ export function ConfirmModal({
           <button
             type="button"
             onClick={onCancel}
-            className="flex-1 min-h-[44px] rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold text-stone-800 active:bg-stone-100"
+            className="min-h-[44px] flex-1 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] px-4 py-2.5 text-sm font-semibold text-[#1C1C1E] active:bg-[#E5E5EA]"
           >
             Cancelar
           </button>
           <button
             type="button"
             onClick={onConfirm}
-            className={`flex-1 min-h-[44px] rounded-xl px-4 py-2.5 text-sm font-semibold text-white active:opacity-90 ${
-              destructive ? 'bg-red-700 hover:bg-red-800' : 'bg-[#3F5238] hover:bg-[#31412B]'
+            className={`min-h-[44px] flex-1 rounded-xl px-4 py-2.5 text-sm font-semibold text-white active:opacity-90 ${
+              destructive
+                ? 'bg-red-700 hover:bg-red-800'
+                : 'bg-[#0051D5] hover:bg-[#0040AD]'
             }`}
           >
             {confirmLabel}

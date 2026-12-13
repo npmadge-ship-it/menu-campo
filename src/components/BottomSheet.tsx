@@ -11,8 +11,8 @@ interface BottomSheetProps {
 
 /**
  * Custom lightweight responsive Bottom Sheet (mobile) / centered modal (md+ desktop).
- * Built purely with Tailwind CSS — avoids vaul/iOS Safari keyboard issues, respects safe areas,
- * Escape key, backdrop dismiss, and prefers-reduced-motion.
+ * Built purely with Tailwind CSS — respects iOS safe areas, Escape key, backdrop dismiss,
+ * and prefers-reduced-motion.
  */
 export function BottomSheet({
   open,
@@ -44,7 +44,7 @@ export function BottomSheet({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-[1px] md:items-center md:p-4 motion-safe:animate-[fadeIn_160ms_ease-out]"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 backdrop-blur-[1px] md:items-center md:p-4 motion-safe:animate-[fadeIn_160ms_ease-out]"
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
@@ -55,20 +55,20 @@ export function BottomSheet({
       <div className="flex max-h-[85dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl md:max-w-lg md:rounded-2xl motion-safe:animate-[sheetSlideUp_200ms_cubic-bezier(0.16,1,0.3,1)]">
         {/* Mobile visual grab handle */}
         <div className="flex justify-center pt-2.5 pb-0.5 md:hidden" aria-hidden="true">
-          <div className="h-1 w-10 rounded-full bg-stone-300" />
+          <div className="h-1 w-9 rounded-full bg-[#D1D1D6]" />
         </div>
 
         {/* Sticky header */}
-        <div className="flex items-center justify-between gap-2 border-b border-stone-100 px-5 py-3">
+        <div className="flex items-center justify-between gap-2 border-b border-[#E5E5EA] px-5 py-3">
           <div className="min-w-0">
             <h2
               id={titleId}
-              className="truncate text-lg font-bold text-stone-900"
+              className="truncate text-[17px] font-bold text-[#1C1C1E]"
             >
               {title}
             </h2>
             {subtitle && (
-              <p className="truncate text-xs font-medium text-[#3F5238]">
+              <p className="truncate text-xs font-semibold text-[#0051D5] tabular-nums">
                 {subtitle}
               </p>
             )}
@@ -77,7 +77,7 @@ export function BottomSheet({
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl text-stone-600 hover:bg-stone-100 active:bg-stone-200"
+            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full bg-[#F2F2F7] text-[#3A3A3C] active:bg-[#E5E5EA]"
           >
             <X className="h-5 w-5" />
           </button>

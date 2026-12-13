@@ -64,6 +64,19 @@ describe('V2 Ultra-Audit Edge Cases & 6-Day Menu Consolidation', () => {
     // Distinct hot dog vs hamburger buns
     expect(byId.get('cat-pan-hot-dog')?.displayQuantity).toBe('1 paq');
     expect(byId.get('cat-pan-hamburguesa')?.displayQuantity).toBe('1 paq');
+
+    // Anti-misleading-notes rule: multi-day items hide partial cooking notes on main row
+    // but keep every source note inside `sources`; single-source items keep their note.
+    const pollo = byId.get('cat-pechuga-pollo')!;
+    expect(pollo.note).toBe('');
+    expect(pollo.sources.some((s) => s.note?.includes('400 g brochetas'))).toBe(true);
+
+    const palta = byId.get('cat-palta')!;
+    expect(palta.note).toBe('');
+    expect(palta.sources.some((s) => s.note === 'madura')).toBe(true);
+
+    const lechuga = byId.get('cat-lechuga')!;
+    expect(lechuga.note).toBe('para la semana');
   });
 
   it('migra esquema V1 con "Finde en el campo" agregando "Semana en el campo — 6 días" como activo sin borrar viajes personalizados', () => {

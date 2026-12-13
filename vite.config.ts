@@ -19,8 +19,8 @@ export default defineConfig({
         short_name: 'Menú Campo',
         description:
           'Planificador de comidas por ingredientes y lista de compras sincronizada para la casa de campo.',
-        theme_color: '#3F5238',
-        background_color: '#F7F8F5',
+        theme_color: '#F2F2F7',
+        background_color: '#F2F2F7',
         display: 'standalone',
         orientation: 'portrait',
         start_url: './',

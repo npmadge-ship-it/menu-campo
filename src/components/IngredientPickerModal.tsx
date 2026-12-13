@@ -1,5 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown, ChevronUp, ClipboardList, Plus, Sparkles, X } from 'lucide-react';
+import {
+  Check,
+  ChevronDown,
+  ChevronUp,
+  ClipboardList,
+  Plus,
+  Sparkles,
+  Trash2,
+  X,
+} from 'lucide-react';
 import {
   CATEGORIES,
   UNITS,
@@ -28,6 +37,7 @@ interface IngredientPickerModalProps {
   hideAssignee?: boolean;
   onSave: (entry: IngredientEntry, newCatalogItem?: CatalogItem) => void;
   onSaveMany?: (entries: IngredientEntry[], newCatalogItems?: CatalogItem[]) => void;
+  onDelete?: (entry: IngredientEntry) => void;
   onClose: () => void;
 }
 
@@ -41,17 +51,16 @@ export function IngredientPickerModal({
   hideAssignee = false,
   onSave,
   onSaveMany,
+  onDelete,
   onClose,
 }: IngredientPickerModalProps) {
   const isEditing = Boolean(initialEntry);
 
-  // Single-box / multiline quick input state (used when creating new items)
   const [quickInput, setQuickInput] = useState('');
   const [discardedIds, setDiscardedIds] = useState<Set<string>>(new Set());
   const [manualCatalogOverride, setManualCatalogOverride] = useState<CatalogItem | null>(null);
   const [showFineOptions, setShowFineOptions] = useState(false);
 
-  // Fine-grained fields (always shown when editing an existing entry, or toggled when adding)
   const [name, setName] = useState('');
   const [selectedCatalogId, setSelectedCatalogId] = useState<string | undefined>(undefined);
   const [category, setCategory] = useState<Category>('Otros');
@@ -98,7 +107,6 @@ export function IngredientPickerModal({
     }
   }, [open, initialEntry]);
 
-  // Detect multiline paste (2+ non-empty lines)
   const rawLines = useMemo(
     () =>
       quickInput
@@ -119,7 +127,6 @@ export function IngredientPickerModal({
     [parsedMultiline, discardedIds]
   );
 
-  // Single-line live parsing
   const singleParsed: ParsedIngredient | null = useMemo(() => {
     if (isEditing || isMultiline || !quickInput.trim()) return null;
     const base = parseSingleIngredientLine(quickInput, catalog);
@@ -140,7 +147,6 @@ export function IngredientPickerModal({
     return base;
   }, [isEditing, isMultiline, quickInput, catalog, manualCatalogOverride]);
 
-  // Fuzzy catalog suggestions (powered by fuse.js!)
   const searchQueryForSuggestions = isEditing
     ? name
     : singleParsed?.rawName ?? quickInput;
@@ -167,7 +173,6 @@ export function IngredientPickerModal({
       return;
     }
 
-    // Preserve any quantity/unit/note typed in the 1-box input while snapping to the catalog item!
     setManualCatalogOverride(item);
     setCategory(item.category);
     setUnit(singleParsed?.unit ?? item.defaultUnit);
@@ -326,14 +331,13 @@ export function IngredientPickerModal({
       <form onSubmit={handleFormSubmit} className="space-y-4">
         {!isEditing ? (
           <>
-            {/* 1-Box Rapid Input + WhatsApp Multiline Paste */}
             <div>
               <label
                 htmlFor="quick-ingredient-box"
-                className="flex items-center justify-between text-sm font-semibold text-stone-800"
+                className="flex items-center justify-between text-sm font-semibold text-[#1C1C1E]"
               >
                 <span>Escribe rápido o pega una lista</span>
-                <span className="text-[11px] font-medium text-stone-500">
+                <span className="text-[11px] font-medium text-[#636366]">
                   1 línea o varias
                 </span>
               </label>
@@ -355,7 +359,7 @@ export function IngredientPickerModal({
                       if (singleParsed) handleSubmitSingleQuick();
                     }
                   }}
-                  className="w-full resize-none rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 pr-10 text-base text-stone-900 placeholder:text-stone-400 focus:border-[#3F5238] focus:outline-none focus:ring-2 focus:ring-[#3F5238]/20"
+                  className="w-full resize-none rounded-xl border border-[#D1D1D6] bg-white px-3.5 py-2.5 pr-10 text-base text-[#1C1C1E] placeholder:text-[#8E8E93] focus:border-[#007AFF] focus:outline-none focus:ring-2 focus:ring-[#007AFF]/20"
                 />
                 {quickInput && (
                   <button
@@ -367,28 +371,27 @@ export function IngredientPickerModal({
                       quickInputRef.current?.focus();
                     }}
                     aria-label="Limpiar texto"
-                    className="absolute right-1 top-1 inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-stone-400 hover:text-stone-700"
+                    className="absolute right-1 top-1 inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[#636366] hover:text-[#1C1C1E]"
                   >
                     <X className="h-4 w-4" />
                   </button>
                 )}
               </div>
 
-              {/* Live single-line parsed badge */}
               {singleParsed && (
-                <div className="mt-2 flex flex-wrap items-center gap-1.5 rounded-xl border border-[#C9D8C2] bg-[#EDF2EA]/60 px-3 py-2 text-xs">
-                  <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#3F5238]" />
-                  <span className="font-bold text-stone-900">{singleParsed.name}</span>
+                <div className="mt-2 flex flex-wrap items-center gap-1.5 rounded-xl border border-[#007AFF]/25 bg-[#007AFF]/5 px-3 py-2 text-xs">
+                  <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#007AFF]" />
+                  <span className="font-semibold text-[#1C1C1E]">{singleParsed.name}</span>
                   {singleParsed.quantity !== undefined && (
-                    <span className="rounded-md bg-white px-1.5 py-0.5 font-bold text-[#2F4029]">
+                    <span className="rounded-md bg-[#F2F2F7] px-1.5 py-0.5 font-semibold text-[#0051D5] tabular-nums">
                       {formatEntryQuantity(singleParsed.quantity, singleParsed.unit)}
                     </span>
                   )}
-                  <span className="text-stone-600">
+                  <span className="text-[#636366]">
                     · {singleParsed.matchedCatalog ? singleParsed.category : category}
                   </span>
                   {singleParsed.note && (
-                    <span className="italic text-stone-600">
+                    <span className="italic text-[#636366]">
                       ({singleParsed.note})
                     </span>
                   )}
@@ -396,11 +399,10 @@ export function IngredientPickerModal({
               )}
             </div>
 
-            {/* Multiline WhatsApp Preview */}
             {isMultiline && (
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[#2F4029]">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[#0051D5]">
                     <ClipboardList className="h-4 w-4" />
                     Vista previa ({activeMultilineDrafts.length} ítems)
                   </span>
@@ -408,38 +410,38 @@ export function IngredientPickerModal({
                     <button
                       type="button"
                       onClick={() => setDiscardedIds(new Set())}
-                      className="min-h-[36px] text-xs font-semibold text-[#3F5238] underline"
+                      className="min-h-[44px] text-xs font-semibold text-[#0051D5] underline"
                     >
                       Restaurar descartados
                     </button>
                   )}
                 </div>
 
-                <ul className="max-h-56 divide-y divide-stone-100 overflow-y-auto rounded-xl border border-stone-200 bg-stone-50">
+                <ul className="max-h-56 divide-y divide-[#E5E5EA] overflow-y-auto rounded-xl border border-[#E5E5EA] bg-[#F2F2F7]/50">
                   {activeMultilineDrafts.map((draft) => {
                     const qty = formatEntryQuantity(draft.quantity, draft.unit);
                     return (
                       <li
                         key={draft.id}
-                        className="flex min-h-[48px] items-center justify-between gap-2 pl-3 pr-1 py-1.5"
+                        className="flex min-h-[48px] items-center justify-between gap-2 py-1.5 pl-3 pr-1"
                       >
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-baseline gap-1.5">
-                            <span className="text-sm font-semibold text-stone-900">
+                            <span className="text-sm font-medium text-[#1C1C1E]">
                               {draft.name}
                             </span>
                             {qty && (
-                              <span className="rounded-md bg-[#EDF2EA] px-1.5 py-0.5 text-xs font-bold text-[#2F4029]">
+                              <span className="rounded-md bg-[#F2F2F7] px-1.5 py-0.5 text-xs font-semibold text-[#0051D5] tabular-nums">
                                 {qty}
                               </span>
                             )}
                             {!draft.matchedCatalog && (
-                              <span className="rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
+                              <span className="rounded-md bg-[#FFF4E5] px-1.5 py-0.5 text-[10px] font-bold text-[#9A3412]">
                                 Nuevo
                               </span>
                             )}
                           </div>
-                          <p className="truncate text-[11px] text-stone-500">
+                          <p className="truncate text-[11px] text-[#636366]">
                             {draft.category}
                             {draft.note ? ` · ${draft.note}` : ''}
                           </p>
@@ -448,7 +450,7 @@ export function IngredientPickerModal({
                           type="button"
                           onClick={() => handleDiscardLine(draft.id)}
                           aria-label={`Descartar ${draft.name}`}
-                          className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl text-stone-400 hover:bg-red-50 hover:text-red-700"
+                          className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl text-[#636366] hover:bg-red-50 hover:text-red-700"
                         >
                           <X className="h-4 w-4" />
                         </button>
@@ -459,13 +461,12 @@ export function IngredientPickerModal({
               </div>
             )}
 
-            {/* Fuzzy catalog suggestions for single line */}
             {!isMultiline && suggestions.length > 0 && (
               <div>
-                <p className="mb-1.5 text-xs font-semibold text-stone-500">
-                  Sugerencias del catálogo (tolera errores de dedo)
+                <p className="mb-1.5 text-xs font-semibold text-[#636366]">
+                  Sugerencias del catálogo
                 </p>
-                <div className="max-h-44 divide-y divide-stone-100 overflow-y-auto rounded-xl border border-stone-200 bg-white">
+                <div className="max-h-44 divide-y divide-[#E5E5EA] overflow-y-auto rounded-xl border border-[#E5E5EA] bg-white">
                   {suggestions.map((item) => {
                     const isMatched = singleParsed?.ingredientId === item.id;
                     return (
@@ -475,12 +476,12 @@ export function IngredientPickerModal({
                         onClick={() => handleSelectCatalogSuggestion(item)}
                         className={`flex min-h-[46px] w-full items-center justify-between gap-2 px-3.5 py-2 text-left text-sm ${
                           isMatched
-                            ? 'bg-[#EDF2EA] font-semibold text-[#2F4029]'
-                            : 'bg-white text-stone-800 active:bg-stone-100'
+                            ? 'bg-[#007AFF]/10 font-semibold text-[#0051D5]'
+                            : 'bg-white text-[#1C1C1E] active:bg-[#F2F2F7]'
                         }`}
                       >
                         <span className="truncate font-medium">{item.name}</span>
-                        <span className="shrink-0 text-xs text-stone-500">
+                        <span className="shrink-0 text-xs text-[#636366]">
                           {item.category} · {item.defaultUnit}
                         </span>
                       </button>
@@ -490,13 +491,12 @@ export function IngredientPickerModal({
               </div>
             )}
 
-            {/* Category selector when creating an unmatched new single item */}
             {isCustomSingleNew && (
-              <div className="space-y-2 rounded-xl border border-[#C9D8C2] bg-[#EDF2EA]/40 p-3">
+              <div className="space-y-2 rounded-xl border border-[#007AFF]/25 bg-[#007AFF]/5 p-3">
                 <div>
                   <label
                     htmlFor="ing-cat-select"
-                    className="block text-xs font-semibold text-[#2F4029]"
+                    className="block text-xs font-semibold text-[#0051D5]"
                   >
                     Pasillo para &ldquo;{singleParsed?.name}&rdquo;
                   </label>
@@ -504,7 +504,7 @@ export function IngredientPickerModal({
                     id="ing-cat-select"
                     value={category}
                     onChange={(e) => setCategory(e.target.value as Category)}
-                    className="mt-1 min-h-[44px] w-full rounded-xl border border-stone-300 bg-white px-3 text-base text-stone-900"
+                    className="mt-1 min-h-[44px] w-full rounded-xl border border-[#D1D1D6] bg-white px-3 text-base text-[#1C1C1E]"
                   >
                     {CATEGORIES.map((cat) => (
                       <option key={cat} value={cat}>
@@ -513,19 +513,18 @@ export function IngredientPickerModal({
                     ))}
                   </select>
                 </div>
-                <label className="flex min-h-[40px] items-center gap-2.5 text-sm text-stone-800">
+                <label className="flex min-h-[40px] items-center gap-2.5 text-sm text-[#1C1C1E]">
                   <input
                     type="checkbox"
                     checked={saveToCatalog}
                     onChange={(e) => setSaveToCatalog(e.target.checked)}
-                    className="h-5 w-5 rounded border-stone-300 accent-[#3F5238]"
+                    className="h-5 w-5 rounded border-[#D1D1D6] accent-[#0051D5]"
                   />
                   Guardar en mi Catálogo
                 </label>
               </div>
             )}
 
-            {/* Optional fine options disclosure (keeps 1-box entry friction-free!) */}
             {!isMultiline && (
               <div>
                 <button
@@ -542,7 +541,7 @@ export function IngredientPickerModal({
                     }
                     setShowFineOptions((v) => !v);
                   }}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold text-stone-600 hover:text-stone-900"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold text-[#0051D5]"
                 >
                   {showFineOptions ? (
                     <ChevronUp className="h-4 w-4" />
@@ -557,12 +556,12 @@ export function IngredientPickerModal({
             )}
 
             {showFineOptions && !isMultiline && (
-              <div className="space-y-3 rounded-2xl border border-stone-200 bg-stone-50/70 p-3">
+              <div className="space-y-3 rounded-2xl border border-[#E5E5EA] bg-[#F2F2F7]/70 p-3">
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label
                       htmlFor="fine-qty-input"
-                      className="block text-xs font-semibold text-stone-700"
+                      className="block text-xs font-semibold text-[#3A3A3C]"
                     >
                       Cantidad
                     </label>
@@ -573,13 +572,13 @@ export function IngredientPickerModal({
                       placeholder="Ej. 400"
                       value={quantityText}
                       onChange={(e) => setQuantityText(e.target.value)}
-                      className="mt-1 min-h-[44px] w-full rounded-xl border border-stone-300 bg-white px-3 text-base text-stone-900"
+                      className="mt-1 min-h-[44px] w-full rounded-xl border border-[#D1D1D6] bg-white px-3 text-base text-[#1C1C1E] tabular-nums"
                     />
                   </div>
                   <div>
                     <label
                       htmlFor="fine-unit-select"
-                      className="block text-xs font-semibold text-stone-700"
+                      className="block text-xs font-semibold text-[#3A3A3C]"
                     >
                       Unidad
                     </label>
@@ -587,7 +586,7 @@ export function IngredientPickerModal({
                       id="fine-unit-select"
                       value={unit}
                       onChange={(e) => setUnit(e.target.value as Unit)}
-                      className="mt-1 min-h-[44px] w-full rounded-xl border border-stone-300 bg-white px-2.5 text-base text-stone-900"
+                      className="mt-1 min-h-[44px] w-full rounded-xl border border-[#D1D1D6] bg-white px-2.5 text-base text-[#1C1C1E]"
                     >
                       {UNITS.map((u) => (
                         <option key={u} value={u}>
@@ -600,7 +599,7 @@ export function IngredientPickerModal({
 
                 {!hideAssignee && (
                   <div>
-                    <span className="block text-xs font-semibold text-stone-700">
+                    <span className="block text-xs font-semibold text-[#3A3A3C]">
                       Responsable
                     </span>
                     <div className="mt-1 grid grid-cols-3 gap-1.5">
@@ -611,8 +610,8 @@ export function IngredientPickerModal({
                           onClick={() => setAssignee(option)}
                           className={`min-h-[44px] rounded-xl border px-2 text-xs font-semibold ${
                             assignee === option
-                              ? 'border-[#3F5238] bg-[#3F5238] text-white'
-                              : 'border-stone-200 bg-white text-stone-700'
+                              ? 'border-[#0051D5] bg-[#0051D5] text-white'
+                              : 'border-[#E5E5EA] bg-white text-[#1C1C1E]'
                           }`}
                         >
                           {option}
@@ -625,7 +624,7 @@ export function IngredientPickerModal({
                 <div>
                   <label
                     htmlFor="fine-note-input"
-                    className="block text-xs font-semibold text-stone-700"
+                    className="block text-xs font-semibold text-[#3A3A3C]"
                   >
                     Nota corta
                   </label>
@@ -636,7 +635,7 @@ export function IngredientPickerModal({
                     placeholder="Ej. maduras, sin pepas..."
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
-                    className="mt-1 min-h-[44px] w-full rounded-xl border border-stone-300 bg-white px-3 text-base text-stone-900"
+                    className="mt-1 min-h-[44px] w-full rounded-xl border border-[#D1D1D6] bg-white px-3 text-base text-[#1C1C1E]"
                   />
                 </div>
               </div>
@@ -647,7 +646,7 @@ export function IngredientPickerModal({
               disabled={
                 isMultiline ? activeMultilineDrafts.length === 0 : !singleParsed
               }
-              className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl bg-[#3F5238] px-4 text-base font-semibold text-white shadow-xs active:bg-[#31412B] disabled:opacity-40"
+              className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl bg-[#0051D5] px-4 text-base font-semibold text-white shadow-2xs active:bg-[#0040AD] disabled:opacity-40"
             >
               <Plus className="h-5 w-5" />
               {isMultiline
@@ -661,7 +660,7 @@ export function IngredientPickerModal({
             <div>
               <label
                 htmlFor="edit-ing-name"
-                className="block text-sm font-semibold text-stone-800"
+                className="block text-sm font-semibold text-[#1C1C1E]"
               >
                 Ingrediente *
               </label>
@@ -675,7 +674,7 @@ export function IngredientPickerModal({
                   setName(e.target.value);
                   setSelectedCatalogId(undefined);
                 }}
-                className="mt-1.5 min-h-[48px] w-full rounded-xl border border-stone-300 bg-white px-3.5 text-base text-stone-900"
+                className="mt-1.5 min-h-[48px] w-full rounded-xl border border-[#D1D1D6] bg-white px-3.5 text-base text-[#1C1C1E]"
               />
             </div>
 
@@ -683,7 +682,7 @@ export function IngredientPickerModal({
               <div>
                 <label
                   htmlFor="edit-ing-qty"
-                  className="block text-sm font-semibold text-stone-800"
+                  className="block text-sm font-semibold text-[#1C1C1E]"
                 >
                   Cantidad
                 </label>
@@ -694,14 +693,14 @@ export function IngredientPickerModal({
                   placeholder="Ej. 400"
                   value={quantityText}
                   onChange={(e) => setQuantityText(e.target.value)}
-                  className="mt-1.5 min-h-[48px] w-full rounded-xl border border-stone-300 bg-white px-3.5 text-base text-stone-900"
+                  className="mt-1.5 min-h-[48px] w-full rounded-xl border border-[#D1D1D6] bg-white px-3.5 text-base text-[#1C1C1E] tabular-nums"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="edit-ing-unit"
-                  className="block text-sm font-semibold text-stone-800"
+                  className="block text-sm font-semibold text-[#1C1C1E]"
                 >
                   Unidad
                 </label>
@@ -709,7 +708,7 @@ export function IngredientPickerModal({
                   id="edit-ing-unit"
                   value={unit}
                   onChange={(e) => setUnit(e.target.value as Unit)}
-                  className="mt-1.5 min-h-[48px] w-full rounded-xl border border-stone-300 bg-white px-3 text-base text-stone-900"
+                  className="mt-1.5 min-h-[48px] w-full rounded-xl border border-[#D1D1D6] bg-white px-3 text-base text-[#1C1C1E]"
                 >
                   {UNITS.map((u) => (
                     <option key={u} value={u}>
@@ -722,7 +721,7 @@ export function IngredientPickerModal({
 
             {!hideAssignee && (
               <div>
-                <span className="block text-sm font-semibold text-stone-800">
+                <span className="block text-sm font-semibold text-[#1C1C1E]">
                   Responsable
                 </span>
                 <div className="mt-1.5 grid grid-cols-3 gap-2">
@@ -733,8 +732,8 @@ export function IngredientPickerModal({
                       onClick={() => setAssignee(option)}
                       className={`min-h-[44px] rounded-xl border px-2 text-xs font-semibold ${
                         assignee === option
-                          ? 'border-[#3F5238] bg-[#3F5238] text-white'
-                          : 'border-stone-200 bg-white text-stone-700'
+                          ? 'border-[#0051D5] bg-[#0051D5] text-white'
+                          : 'border-[#E5E5EA] bg-white text-[#1C1C1E]'
                       }`}
                     >
                       {option}
@@ -747,29 +746,45 @@ export function IngredientPickerModal({
             <div>
               <label
                 htmlFor="edit-ing-note"
-                className="block text-sm font-semibold text-stone-800"
+                className="block text-sm font-semibold text-[#1C1C1E]"
               >
                 Nota corta
               </label>
               <input
                 id="edit-ing-note"
                 type="text"
-                maxLength={80}
+                maxLength={100}
                 placeholder="Ej. madura, sin hueso..."
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                className="mt-1.5 min-h-[48px] w-full rounded-xl border border-stone-300 bg-white px-3.5 text-base text-stone-900"
+                className="mt-1.5 min-h-[48px] w-full rounded-xl border border-[#D1D1D6] bg-white px-3.5 text-base text-[#1C1C1E]"
               />
             </div>
 
-            <button
-              type="submit"
-              disabled={!name.trim()}
-              className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl bg-[#3F5238] px-4 text-base font-semibold text-white active:bg-[#31412B] disabled:opacity-40"
-            >
-              <Check className="h-5 w-5" />
-              Guardar cambios
-            </button>
+            <div className="flex flex-col gap-2 pt-1">
+              <button
+                type="submit"
+                disabled={!name.trim()}
+                className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl bg-[#0051D5] px-4 text-base font-semibold text-white active:bg-[#0040AD] disabled:opacity-40"
+              >
+                <Check className="h-5 w-5" />
+                Guardar cambios
+              </button>
+
+              {initialEntry && onDelete && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onDelete(initialEntry);
+                    onClose();
+                  }}
+                  className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 text-sm font-semibold text-red-700 active:bg-red-100"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  Quitar ingrediente
+                </button>
+              )}
+            </div>
           </>
         )}
       </form>

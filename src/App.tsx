@@ -3,7 +3,6 @@ import type {
   ActiveTab,
   AggregatedShoppingItem,
   AppData,
-  Assignee,
   CatalogItem,
   CategoryId,
   Combo,
@@ -26,7 +25,7 @@ import { duplicateTrip, markHouseBasicPurchased } from './utils/tripUtils';
 import { BaseTab } from './components/BaseTab';
 import { BottomNav } from './components/BottomNav';
 import { CommandPalette } from './components/CommandPalette';
-import { ComprasTab } from './components/ComprasTab';
+import { ComprasTab, type QuickEditShoppingPayload } from './components/ComprasTab';
 import { ConfirmModal } from './components/ConfirmModal';
 import { PinGate } from './components/PinGate';
 import { ProfileGate } from './components/ProfileGate';
@@ -163,9 +162,9 @@ export function App() {
       const next = !prev;
       if (next) {
         setActiveTab('compras');
-        showToast('Modo Compras activo');
+        showToast('Modo Súper activo');
       } else {
-        showToast('Modo Compras desactivado');
+        showToast('Modo Súper desactivado');
       }
       return next;
     });
@@ -203,7 +202,7 @@ export function App() {
 
   if (!appData || !activeTrip) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-[#F7F8F5] text-sm font-medium text-stone-600">
+      <div className="flex min-h-dvh items-center justify-center bg-[#F2F2F7] text-sm font-medium text-[#636366]">
         Cargando Menú Campo...
       </div>
     );
@@ -397,8 +396,7 @@ export function App() {
 
   const handleQuickEditShoppingItem = (
     itemKey: string,
-    assignee: Assignee,
-    note: string
+    payload: QuickEditShoppingPayload
   ) => {
     const currentState = activeTrip.shoppingState[itemKey] ?? { checked: false };
     const updatedTrip: Trip = {
@@ -407,8 +405,10 @@ export function App() {
         ...activeTrip.shoppingState,
         [itemKey]: {
           ...currentState,
-          overrideAssignee: assignee,
-          overrideNote: note,
+          overrideAssignee: payload.assignee,
+          overrideNote: payload.note,
+          overrideQuantity: payload.overrideQuantity,
+          overrideUnit: payload.overrideUnit,
         },
       },
       updatedAt: new Date().toISOString(),
@@ -534,7 +534,7 @@ export function App() {
   };
 
   return (
-    <div className="min-h-dvh bg-[#F7F8F5] text-stone-900">
+    <div className="min-h-dvh bg-[#F2F2F7] text-[#1C1C1E]">
       <TopBar
         profile={profile}
         shoppingMode={shoppingMode}

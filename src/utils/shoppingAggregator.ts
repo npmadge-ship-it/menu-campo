@@ -337,7 +337,12 @@ export function aggregateShoppingList(
   for (const bucket of buckets.values()) {
     const state = trip.shoppingState[bucket.key];
     const quantitySignature = serializeFingerprint(bucket.fingerprint);
-    const displayQuantity = formatFingerprintDisplay(bucket.fingerprint);
+    const autoDisplayQuantity = formatFingerprintDisplay(bucket.fingerprint);
+    const hasQtyOverride =
+      state?.overrideQuantity !== undefined && state.overrideQuantity > 0;
+    const displayQuantity = hasQtyOverride
+      ? formatEntryQuantity(state.overrideQuantity, state.overrideUnit)
+      : autoDisplayQuantity;
 
     const wasChecked = Boolean(state?.checked);
     const increased =
@@ -351,8 +356,16 @@ export function aggregateShoppingList(
         ? state.overrideAssignee
         : resolveAssignee(bucket.assignees);
 
+    // Anti-misleading-notes rule:
+    // Show note on main row ONLY if it's a manual shopping note (overrideNote)
+    // OR the item comes from a single origin without multi-day conflicts.
+    // Multi-day partial cooking notes remain visible per meal inside `sources`.
     const note =
-      state?.overrideNote !== undefined ? state.overrideNote : bucket.notes.join(' · ');
+      state?.overrideNote !== undefined
+        ? state.overrideNote
+        : bucket.sources.length === 1
+          ? bucket.notes[0] ?? ''
+          : '';
 
     items.push({
       key: bucket.key,
@@ -362,6 +375,9 @@ export function aggregateShoppingList(
       name: bucket.name,
       category: bucket.category,
       displayQuantity,
+      autoDisplayQuantity,
+      overrideQuantity: hasQtyOverride ? state?.overrideQuantity : undefined,
+      overrideUnit: hasQtyOverride ? state?.overrideUnit : undefined,
       quantitySignature,
       fingerprint: bucket.fingerprint,
       assignee,

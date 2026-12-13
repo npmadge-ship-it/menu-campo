@@ -122,16 +122,27 @@ export function App() {
     setToast(null);
   }, []);
 
-  // Listen for Service Worker updates to show a clean non-intrusive refresh prompt
+  // Listen for Service Worker updates (including any buffered before React mounted)
   useEffect(() => {
-    const handlePwaRefresh = (event: Event) => {
-      const detail = (event as CustomEvent<{ applyUpdate?: () => void }>).detail;
-      if (!detail?.applyUpdate) return;
+    const triggerRefreshToast = (applyUpdate?: () => void) => {
+      if (!applyUpdate) return;
       showToast('Nueva versión lista', undefined, {
         actionLabel: 'Actualizar',
-        onAction: detail.applyUpdate,
+        onAction: applyUpdate,
         persistent: true,
       });
+    };
+
+    const pending = (
+      window as Window & { __menuCampoPendingUpdate?: () => void }
+    ).__menuCampoPendingUpdate;
+    if (pending) {
+      triggerRefreshToast(pending);
+    }
+
+    const handlePwaRefresh = (event: Event) => {
+      const detail = (event as CustomEvent<{ applyUpdate?: () => void }>).detail;
+      triggerRefreshToast(detail?.applyUpdate);
     };
     window.addEventListener('pwa:need-refresh', handlePwaRefresh);
     return () => {

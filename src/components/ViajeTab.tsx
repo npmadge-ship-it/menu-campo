@@ -1345,35 +1345,45 @@ export function ViajeTab({
             </p>
           ) : (
             <ul className="divide-y divide-black/[0.06] overflow-hidden rounded-2xl border border-black/[0.06] bg-white">
-              {filteredPresetCombos.map((combo) => (
-                <li key={combo.id}>
-                  <button
-                    type="button"
-                    onClick={() => handleApplyPresetDish(combo)}
-                    className="flex min-h-[52px] w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left hover:bg-[#F5F5F7] active:bg-black/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0051D5]"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[15px] font-medium leading-snug text-[#111111]">
-                        {combo.name}
-                      </p>
-                      {combo.tag && (
-                        <span className="mt-0.5 inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-[#636366]">
-                          {combo.tag === 'Parrilla' && (
-                            <span
-                              className="h-1.5 w-1.5 rounded-full bg-[#D97706]"
-                              aria-hidden="true"
-                            />
-                          )}
-                          {combo.tag}
+              {filteredPresetCombos.map((combo) => {
+                const stepCount = combo.recipe?.steps.length ?? 0;
+                return (
+                  <li key={combo.id}>
+                    <button
+                      type="button"
+                      onClick={() => handleApplyPresetDish(combo)}
+                      className="flex min-h-[52px] w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left hover:bg-[#F5F5F7] active:bg-black/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0051D5]"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[15px] font-medium leading-snug text-[#111111]">
+                          {combo.name}
+                        </p>
+                        {combo.tag && (
+                          <span className="mt-0.5 inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-[#636366]">
+                            {combo.tag === 'Parrilla' && (
+                              <span
+                                className="h-1.5 w-1.5 rounded-full bg-[#D97706]"
+                                aria-hidden="true"
+                              />
+                            )}
+                            {combo.tag}
+                          </span>
+                        )}
+                      </div>
+                      <div className="shrink-0 text-right tabular-nums">
+                        <span className="block text-xs font-semibold text-[#636366]">
+                          {combo.items.length} ing.
                         </span>
-                      )}
-                    </div>
-                    <span className="shrink-0 text-xs font-semibold text-[#636366] tabular-nums">
-                      {combo.items.length} ing.
-                    </span>
-                  </button>
-                </li>
-              ))}
+                        {stepCount > 0 && (
+                          <span className="block text-[11px] font-semibold text-[#0051D5]">
+                            {stepCount} pasos
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>
@@ -1739,7 +1749,11 @@ export function ViajeTab({
               />
             </div>
             <p className="text-xs text-[#636366]">
-              Guardará {saveComboTarget.items.length} ingredientes (base {saveComboTarget.baseDiners}p) para insertarlo en 1 toque.
+              Guardará {saveComboTarget.items.length} ingredientes (base {saveComboTarget.baseDiners}p)
+              {saveComboTarget.recipe?.steps.length
+                ? ` y su receta (${saveComboTarget.recipe.steps.length} pasos)`
+                : ''}{' '}
+              en Base → Recetario para repetirlo en 1 toque.
             </p>
           </form>
         )}

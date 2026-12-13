@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Check, Lock, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { BookOpen, Check, Lock, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import {
   CATEGORIES,
   QUICK_MEAL_TAGS,
@@ -10,14 +10,17 @@ import {
   type ComboItem,
   type HouseBasic,
   type IngredientEntry,
+  type MealRecipe,
   type QuickMealTag,
   type Unit,
 } from '../types';
+import { cloneRecipe } from '../data/seedData';
 import { fuzzySearchItems } from '../utils/fuzzySearch';
 import { formatEntryQuantity } from '../utils/shoppingAggregator';
 import { createId } from '../utils/textUtils';
 import { BottomSheet } from './BottomSheet';
 import { IngredientPickerModal } from './IngredientPickerModal';
+import { RecipeSheet } from './RecipeSheet';
 
 type BaseSubTab = 'basicos' | 'catalogo' | 'combos';
 
@@ -68,14 +71,19 @@ export function BaseTab({
   const [catCategory, setCatCategory] = useState<Category>('Verduras y frutas');
   const [catUnit, setCatUnit] = useState<Unit>('und');
 
+  const [comboQuery, setComboQuery] = useState('');
   const [comboModalOpen, setComboModalOpen] = useState(false);
   const [editingComboId, setEditingComboId] = useState<string | null>(null);
   const [comboName, setComboName] = useState('');
   const [comboTag, setComboTag] = useState<QuickMealTag | undefined>(undefined);
   const [comboBaseDiners, setComboBaseDiners] = useState<number>(2);
   const [comboItems, setComboItems] = useState<ComboItem[]>([]);
+  const [comboRecipeStepsText, setComboRecipeStepsText] = useState('');
+  const [comboRecipeNote, setComboRecipeNote] = useState('');
+  const [comboRecipeTips, setComboRecipeTips] = useState<MealRecipe['tips']>(undefined);
   const [comboItemPickerOpen, setComboItemPickerOpen] = useState(false);
   const [editingComboItemIndex, setEditingComboItemIndex] = useState<number | null>(null);
+  const [viewingRecipeComboId, setViewingRecipeComboId] = useState<string | null>(null);
 
   const filteredBasics = useMemo(() => {
     return basicQuery.trim()
@@ -112,6 +120,24 @@ export function BaseTab({
       byCategory.length
     ).map((r) => r.item);
   }, [catalog, catalogQuery, catalogCategory]);
+
+  const filteredCombos = useMemo(() => {
+    if (!comboQuery.trim()) return combos;
+    return fuzzySearchItems(
+      combos,
+      comboQuery,
+      (c) =>
+        `${c.name} ${c.tag ?? ''} ${c.items.map((i) => i.name).join(' ')} ${(
+          c.recipe?.steps ?? []
+        ).join(' ')}`,
+      combos.length
+    ).map((r) => r.item);
+  }, [combos, comboQuery]);
+
+  const viewingRecipeCombo = useMemo(
+    () => combos.find((c) => c.id === viewingRecipeComboId) ?? null,
+    [combos, viewingRecipeComboId]
+  );
 
   const openNewBasic = () => {
     setEditingBasic(null);
@@ -170,6 +196,9 @@ export function BaseTab({
       name: clean,
       category: catCategory,
       defaultUnit: catUnit,
+      ...(editingCatalog?.defaultEstimate
+        ? { defaultEstimate: editingCatalog.defaultEstimate }
+        : {}),
     });
     setCatalogModalOpen(false);
   };
@@ -180,6 +209,9 @@ export function BaseTab({
     setComboTag(undefined);
     setComboBaseDiners(2);
     setComboItems([]);
+    setComboRecipeStepsText('');
+    setComboRecipeNote('');
+    setComboRecipeTips(undefined);
     setComboModalOpen(true);
   };
 
@@ -189,6 +221,16 @@ export function BaseTab({
     setComboTag(combo.tag);
     setComboBaseDiners(combo.baseDiners ?? 2);
     setComboItems(combo.items.map((i) => ({ ...i })));
+    setComboRecipeStepsText(combo.recipe?.steps.join('\n') ?? '');
+    setComboRecipeNote(combo.recipe?.generalNote ?? '');
+    setComboRecipeTips(
+      combo.recipe?.tips
+        ? {
+            title: combo.recipe.tips.title,
+            bullets: [...combo.recipe.tips.bullets],
+          }
+        : undefined
+    );
     setComboModalOpen(true);
   };
 
@@ -241,14 +283,40 @@ export function BaseTab({
     e.preventDefault();
     const clean = comboName.trim();
     if (!clean || comboItems.length === 0) return;
+
+    const cleanedSteps = comboRecipeStepsText
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0);
+    const cleanedNote = comboRecipeNote.trim();
+    const nextRecipe: MealRecipe | undefined =
+      cleanedSteps.length > 0 || cleanedNote || comboRecipeTips
+        ? {
+            steps: cleanedSteps,
+            ...(cleanedNote ? { generalNote: cleanedNote } : {}),
+            ...(comboRecipeTips ? { tips: comboRecipeTips } : {}),
+          }
+        : undefined;
+
     onSaveCombo({
       id: editingComboId ?? createId('combo'),
       name: clean,
       tag: comboTag,
       baseDiners: comboBaseDiners,
       items: comboItems,
+      ...(nextRecipe ? { recipe: cloneRecipe(nextRecipe) } : {}),
     });
     setComboModalOpen(false);
+  };
+
+  const handleSaveComboRecipeDirect = (
+    combo: Combo,
+    nextRecipe: MealRecipe | undefined
+  ) => {
+    onSaveCombo({
+      ...combo,
+      recipe: cloneRecipe(nextRecipe),
+    });
   };
 
   const editingComboEntry: IngredientEntry | null =
@@ -293,7 +361,7 @@ export function BaseTab({
           [
             { id: 'basicos', label: `Básicos (${neededBasicsCount})` },
             { id: 'catalogo', label: `Catálogo (${catalog.length})` },
-            { id: 'combos', label: `Platos (${combos.length})` },
+            { id: 'combos', label: `Recetario (${combos.length})` },
           ] as { id: BaseSubTab; label: string }[]
         ).map((tab) => {
           const active = subTab === tab.id;
@@ -512,7 +580,7 @@ export function BaseTab({
         </div>
       )}
 
-      {/* SUB-TAB 3: PLATOS FRECUENTES (COMBOS) */}
+      {/* SUB-TAB 3: RECETARIO Y PLATOS FRECUENTES */}
       {subTab === 'combos' && (
         <div
           id="base-panel-combos"
@@ -520,78 +588,121 @@ export function BaseTab({
           aria-labelledby="base-tab-combos"
           className="space-y-3"
         >
-          {!shoppingMode && (
-            <button
-              type="button"
-              onClick={openNewCombo}
-              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-[#0051D5] px-4 text-sm font-semibold text-white active:bg-[#0040AD] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-2"
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              Nuevo plato frecuente
-            </button>
-          )}
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1">
+              <Search
+                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#636366]"
+                aria-hidden="true"
+              />
+              <input
+                type="text"
+                placeholder="Buscar plato, ingrediente o paso..."
+                aria-label="Buscar en el recetario"
+                value={comboQuery}
+                onChange={(e) => setComboQuery(e.target.value)}
+                className="min-h-[46px] w-full rounded-xl border border-black/[0.06] bg-white pl-10 pr-3 text-base text-[#111111] placeholder:text-[#636366] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+              />
+            </div>
+            {!shoppingMode && (
+              <button
+                type="button"
+                onClick={openNewCombo}
+                aria-label="Nuevo plato y receta"
+                className="inline-flex min-h-[46px] min-w-[46px] shrink-0 items-center justify-center rounded-full bg-[#0051D5] text-white active:bg-[#0040AD] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-2"
+              >
+                <Plus className="h-5 w-5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
 
           <div className="space-y-3">
-            {combos.map((combo) => (
-              <div
-                key={combo.id}
-                className="rounded-2xl border border-black/[0.05] bg-white p-4"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-[16px] font-semibold text-[#111111]">
-                        {combo.name}
-                      </h3>
-                      {combo.tag && (
-                        <span className="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-[#636366]">
-                          {combo.tag === 'Parrilla' && (
-                            <span
-                              className="h-1.5 w-1.5 rounded-full bg-[#D97706]"
-                              aria-hidden="true"
-                            />
-                          )}
-                          {combo.tag}
-                        </span>
-                      )}
+            {filteredCombos.map((combo) => {
+              const stepCount = combo.recipe?.steps.length ?? 0;
+              return (
+                <div
+                  key={combo.id}
+                  className="rounded-2xl border border-black/[0.05] bg-white px-4 pt-4 pb-2"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-[16px] font-semibold text-[#111111]">
+                          {combo.name}
+                        </h3>
+                        {combo.tag && (
+                          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-[#636366]">
+                            {combo.tag === 'Parrilla' && (
+                              <span
+                                className="h-1.5 w-1.5 rounded-full bg-[#D97706]"
+                                aria-hidden="true"
+                              />
+                            )}
+                            {combo.tag}
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-0.5 text-xs text-[#636366] tabular-nums">
+                        {combo.items.length} ingredientes · base {combo.baseDiners ?? 2}p
+                        {stepCount > 0 ? ` · ${stepCount} pasos` : ''}
+                      </p>
                     </div>
-                    <p className="mt-0.5 text-xs text-[#636366] tabular-nums">
-                      {combo.items.length} ingredientes · base {combo.baseDiners ?? 2}p
-                    </p>
+
+                    {!shoppingMode && (
+                      <div className="flex shrink-0 items-center">
+                        <button
+                          type="button"
+                          onClick={() => openEditCombo(combo)}
+                          aria-label={`Editar plato ${combo.name}`}
+                          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#636366] hover:bg-black/[0.04] hover:text-[#111111] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+                        >
+                          <Pencil className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onDeleteCombo(combo)}
+                          aria-label={`Eliminar plato ${combo.name}`}
+                          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#636366] hover:bg-red-50 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
+                        >
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      </div>
+                    )}
                   </div>
 
-                  {!shoppingMode && (
-                    <div className="flex shrink-0 items-center">
+                  <p className="mt-2 text-xs leading-relaxed text-[#636366] tabular-nums">
+                    {combo.items
+                      .map((item) => {
+                        const qty = formatEntryQuantity(item.quantity, item.unit);
+                        return qty ? `${item.name} (${qty})` : item.name;
+                      })
+                      .join(' · ')}
+                  </p>
+
+                  {(stepCount > 0 || !shoppingMode) && (
+                    <div className="mt-2 border-t border-black/[0.06] pt-1">
                       <button
                         type="button"
-                        onClick={() => openEditCombo(combo)}
-                        aria-label={`Editar plato ${combo.name}`}
-                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#636366] hover:bg-black/[0.04] hover:text-[#111111] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+                        onClick={() => setViewingRecipeComboId(combo.id)}
+                        className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-[#0051D5] tabular-nums active:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
                       >
-                        <Pencil className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onDeleteCombo(combo)}
-                        aria-label={`Eliminar plato ${combo.name}`}
-                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#636366] hover:bg-red-50 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
-                      >
-                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        <BookOpen className="h-4 w-4" aria-hidden="true" />
+                        <span>
+                          {stepCount > 0
+                            ? `Ver receta (${stepCount} pasos)`
+                            : 'Agregar receta'}
+                        </span>
                       </button>
                     </div>
                   )}
                 </div>
+              );
+            })}
 
-                <p className="mt-2 text-xs leading-relaxed text-[#636366] tabular-nums">
-                  {combo.items
-                    .map((item) => {
-                      const qty = formatEntryQuantity(item.quantity, item.unit);
-                      return qty ? `${item.name} (${qty})` : item.name;
-                    })
-                    .join(' · ')}
-                </p>
+            {filteredCombos.length === 0 && (
+              <div className="rounded-2xl border border-black/[0.05] bg-white px-4 py-6 text-center text-sm text-[#636366]">
+                No hay platos que coincidan con la búsqueda.
               </div>
-            ))}
+            )}
           </div>
         </div>
       )}
@@ -872,6 +983,46 @@ export function BaseTab({
               </p>
             )}
           </div>
+
+          <div className="space-y-3 border-t border-black/[0.06] pt-4">
+            <div>
+              <label
+                htmlFor="edit-combo-recipe-note"
+                className="block text-sm font-semibold text-[#111111]"
+              >
+                Nota previa de receta <span className="font-normal text-[#636366]">(opc.)</span>
+              </label>
+              <input
+                id="edit-combo-recipe-note"
+                type="text"
+                maxLength={160}
+                value={comboRecipeNote}
+                onChange={(e) => setComboRecipeNote(e.target.value)}
+                placeholder="Ej. Descongelar 24 h antes en refri..."
+                className="mt-1.5 min-h-[46px] w-full rounded-xl border border-black/10 bg-white px-3.5 text-base text-[#111111] placeholder:text-[#636366] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="edit-combo-recipe-steps"
+                className="block text-sm font-semibold text-[#111111]"
+              >
+                Receta paso a paso <span className="font-normal text-[#636366]">(opc.)</span>
+              </label>
+              <p className="mt-0.5 text-xs text-[#636366]">
+                Escribe un paso por línea. Se copiará automáticamente al repetir este plato en un viaje.
+              </p>
+              <textarea
+                id="edit-combo-recipe-steps"
+                rows={5}
+                value={comboRecipeStepsText}
+                onChange={(e) => setComboRecipeStepsText(e.target.value)}
+                placeholder="Corta las papas en cubos...&#10;Sella el pollo 4–5 min por lado..."
+                className="mt-1.5 w-full rounded-xl border border-black/10 bg-white px-3.5 py-2.5 text-base leading-relaxed text-[#111111] placeholder:text-[#636366] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+              />
+            </div>
+          </div>
         </form>
       </BottomSheet>
 
@@ -900,6 +1051,38 @@ export function BaseTab({
           setComboItemPickerOpen(false);
           setEditingComboItemIndex(null);
         }}
+      />
+
+      <RecipeSheet
+        open={viewingRecipeCombo !== null}
+        mealKey={viewingRecipeCombo ? `combo-${viewingRecipeCombo.id}` : ''}
+        title={viewingRecipeCombo?.name ?? ''}
+        subtitle={
+          viewingRecipeCombo
+            ? `Recetario · base ${viewingRecipeCombo.baseDiners ?? 2} personas`
+            : undefined
+        }
+        ingredients={
+          viewingRecipeCombo
+            ? viewingRecipeCombo.items.map((item, idx) => ({
+                id: `combo-view-ing-${idx}`,
+                ingredientId: item.ingredientId,
+                name: item.name,
+                category: item.category,
+                quantity: item.quantity,
+                unit: item.unit,
+                assignee: 'Sin asignar',
+                note: item.note,
+              }))
+            : []
+        }
+        recipe={viewingRecipeCombo?.recipe}
+        readOnly={shoppingMode}
+        onSaveRecipe={(nextRecipe) => {
+          if (!viewingRecipeCombo) return;
+          handleSaveComboRecipeDirect(viewingRecipeCombo, nextRecipe);
+        }}
+        onClose={() => setViewingRecipeComboId(null)}
       />
     </div>
   );

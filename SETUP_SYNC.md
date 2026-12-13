@@ -130,6 +130,23 @@ VITE_FIREBASE_SPACE_ID=TU_ID_SECRETO_LARGO
 
 ---
 
+### Opción D — En GitHub Pages (GitHub Actions)
+
+1. Abre tu repositorio en GitHub (`https://github.com/npmadge-ship-it/menu-campo`).
+2. Ve a **Settings** → **Secrets and variables** → **Actions** → botón **«New repository secret»**.
+3. Crea un secreto por cada variable de Firebase (y tu PIN si deseas cambiarlo):
+   - `VITE_APP_PIN` *(opcional, 4 dígitos)*
+   - `VITE_FIREBASE_API_KEY`
+   - `VITE_FIREBASE_AUTH_DOMAIN`
+   - `VITE_FIREBASE_PROJECT_ID`
+   - `VITE_FIREBASE_STORAGE_BUCKET`
+   - `VITE_FIREBASE_MESSAGING_SENDER_ID`
+   - `VITE_FIREBASE_APP_ID`
+   - `VITE_FIREBASE_SPACE_ID` *(recomendado: tu ID secreto largo del Paso 3)*
+4. Para aplicar los secretos y activar la sincronización entre dispositivos, ve a la pestaña **Actions** → selecciona **«Deploy Menú Campo to GitHub Pages»** → haz clic en **«Run workflow»** → **«Run workflow»** (espera ~1 minuto hasta que salga en verde).
+
+---
+
 ## Paso 6: Comprobar que funciona
 
 1. Abre **Menú Campo** en los celulares de Nicolás y Carmina.

@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
-import { Check, Lock, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+import { Check, Lock, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import {
   CATEGORIES,
+  QUICK_MEAL_TAGS,
   UNITS,
   type CatalogItem,
   type Category,
@@ -9,6 +10,7 @@ import {
   type ComboItem,
   type HouseBasic,
   type IngredientEntry,
+  type QuickMealTag,
   type Unit,
 } from '../types';
 import { fuzzySearchItems } from '../utils/fuzzySearch';
@@ -69,8 +71,11 @@ export function BaseTab({
   const [comboModalOpen, setComboModalOpen] = useState(false);
   const [editingComboId, setEditingComboId] = useState<string | null>(null);
   const [comboName, setComboName] = useState('');
+  const [comboTag, setComboTag] = useState<QuickMealTag | undefined>(undefined);
+  const [comboBaseDiners, setComboBaseDiners] = useState<number>(2);
   const [comboItems, setComboItems] = useState<ComboItem[]>([]);
   const [comboItemPickerOpen, setComboItemPickerOpen] = useState(false);
+  const [editingComboItemIndex, setEditingComboItemIndex] = useState<number | null>(null);
 
   const filteredBasics = useMemo(() => {
     return basicQuery.trim()
@@ -133,6 +138,7 @@ export function BaseTab({
       defaultQuantity: editingBasic?.defaultQuantity,
       defaultUnit: editingBasic?.defaultUnit,
       note: basicNote.trim() || undefined,
+      updatedAt: new Date().toISOString(),
     });
     setBasicModalOpen(false);
   };
@@ -171,6 +177,8 @@ export function BaseTab({
   const openNewCombo = () => {
     setEditingComboId(null);
     setComboName('');
+    setComboTag(undefined);
+    setComboBaseDiners(2);
     setComboItems([]);
     setComboModalOpen(true);
   };
@@ -178,28 +186,35 @@ export function BaseTab({
   const openEditCombo = (combo: Combo) => {
     setEditingComboId(combo.id);
     setComboName(combo.name);
+    setComboTag(combo.tag);
+    setComboBaseDiners(combo.baseDiners ?? 2);
     setComboItems(combo.items.map((i) => ({ ...i })));
     setComboModalOpen(true);
   };
 
-  const handleAddComboIngredient = (
+  const handleSaveComboIngredient = (
     entry: IngredientEntry,
     newCatalogItem?: CatalogItem
   ) => {
     if (newCatalogItem) {
       onSaveCatalogItem(newCatalogItem);
     }
-    setComboItems((prev) => [
-      ...prev,
-      {
-        ingredientId: entry.ingredientId,
-        name: entry.name,
-        category: entry.category,
-        quantity: entry.quantity,
-        unit: entry.unit,
-        note: entry.note,
-      },
-    ]);
+    const nextItem: ComboItem = {
+      ingredientId: entry.ingredientId,
+      name: entry.name,
+      category: entry.category,
+      quantity: entry.quantity,
+      unit: entry.unit,
+      note: entry.note,
+    };
+    if (editingComboItemIndex !== null) {
+      setComboItems((prev) =>
+        prev.map((item, idx) => (idx === editingComboItemIndex ? nextItem : item))
+      );
+      setEditingComboItemIndex(null);
+    } else {
+      setComboItems((prev) => [...prev, nextItem]);
+    }
   };
 
   const handleAddManyComboIngredients = (
@@ -229,54 +244,72 @@ export function BaseTab({
     onSaveCombo({
       id: editingComboId ?? createId('combo'),
       name: clean,
+      tag: comboTag,
+      baseDiners: comboBaseDiners,
       items: comboItems,
     });
     setComboModalOpen(false);
   };
 
+  const editingComboEntry: IngredientEntry | null =
+    editingComboItemIndex !== null && comboItems[editingComboItemIndex]
+      ? {
+          id: `combo-item-${editingComboItemIndex}`,
+          ingredientId: comboItems[editingComboItemIndex].ingredientId,
+          name: comboItems[editingComboItemIndex].name,
+          category: comboItems[editingComboItemIndex].category,
+          quantity: comboItems[editingComboItemIndex].quantity,
+          unit: comboItems[editingComboItemIndex].unit,
+          assignee: 'Sin asignar',
+          note: comboItems[editingComboItemIndex].note,
+        }
+      : null;
+
   return (
-    <div className="space-y-3.5">
+    <div className="space-y-4">
       {shoppingMode && (
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#E5E5EA] bg-white px-4 py-3 text-sm text-[#1C1C1E]">
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-black/[0.05] bg-white px-4 py-3 text-sm text-[#111111]">
           <div className="flex items-center gap-2 font-medium">
-            <Lock className="h-4 w-4 shrink-0 text-[#0051D5]" />
+            <Lock className="h-4 w-4 shrink-0 text-[#0051D5]" aria-hidden="true" />
             <span>Base protegida en Modo Súper.</span>
           </div>
           <button
             type="button"
             onClick={onGoToCompras}
-            className="min-h-[44px] shrink-0 rounded-xl bg-[#0051D5] px-3 text-xs font-semibold text-white"
+            className="min-h-[44px] shrink-0 rounded-xl bg-[#0051D5] px-3.5 text-xs font-semibold text-white active:bg-[#0040AD] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-2"
           >
             Ir a Compras
           </button>
         </div>
       )}
 
-      {/* iOS Segmented Control */}
+      {/* Segmented Control */}
       <div
         role="tablist"
         aria-label="Secciones de Base"
-        className="grid grid-cols-3 gap-1 rounded-2xl bg-[#E5E5EA]/90 p-1"
+        className="grid grid-cols-3 gap-1 rounded-2xl bg-black/[0.06] p-1"
       >
         {(
           [
             { id: 'basicos', label: `Básicos (${neededBasicsCount})` },
             { id: 'catalogo', label: `Catálogo (${catalog.length})` },
-            { id: 'combos', label: `Combos (${combos.length})` },
+            { id: 'combos', label: `Platos (${combos.length})` },
           ] as { id: BaseSubTab; label: string }[]
         ).map((tab) => {
           const active = subTab === tab.id;
           return (
             <button
               key={tab.id}
+              id={`base-tab-${tab.id}`}
               type="button"
               role="tab"
               aria-selected={active}
+              aria-controls={`base-panel-${tab.id}`}
               onClick={() => setSubTab(tab.id)}
-              className={`min-h-[44px] rounded-xl px-2 text-xs font-semibold tabular-nums transition ${
+              className={`min-h-[44px] rounded-xl px-2 text-xs font-semibold tabular-nums transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] ${
                 active
                   ? 'bg-white text-[#0051D5] shadow-2xs'
-                  : 'text-[#3A3A3C] active:bg-white/50'
+                  : 'text-[#636366] hover:text-[#111111]'
               }`}
             >
               {tab.label}
@@ -287,16 +320,24 @@ export function BaseTab({
 
       {/* SUB-TAB 1: BÁSICOS DE LA CASA */}
       {subTab === 'basicos' && (
-        <div className="space-y-3">
+        <div
+          id="base-panel-basicos"
+          role="tabpanel"
+          aria-labelledby="base-tab-basicos"
+          className="space-y-3"
+        >
           <div className="flex items-center gap-2">
             <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8E8E93]" />
+              <Search
+                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#636366]"
+                aria-hidden="true"
+              />
               <input
                 type="text"
                 placeholder="Buscar básico de casa..."
                 value={basicQuery}
                 onChange={(e) => setBasicQuery(e.target.value)}
-                className="min-h-[46px] w-full rounded-xl border border-[#E5E5EA] bg-white pl-10 pr-3 text-base text-[#1C1C1E] placeholder:text-[#8E8E93] focus:border-[#007AFF] focus:outline-none"
+                className="min-h-[46px] w-full rounded-xl border border-black/[0.06] bg-white pl-10 pr-3 text-base text-[#111111] placeholder:text-[#636366] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
               />
             </div>
             {!shoppingMode && (
@@ -304,25 +345,23 @@ export function BaseTab({
                 type="button"
                 onClick={openNewBasic}
                 aria-label="Nuevo básico de la casa"
-                className="inline-flex min-h-[46px] min-w-[46px] shrink-0 items-center justify-center rounded-full bg-[#0051D5] text-white active:bg-[#0040AD]"
+                className="inline-flex min-h-[46px] min-w-[46px] shrink-0 items-center justify-center rounded-full bg-[#0051D5] text-white active:bg-[#0040AD] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-2"
               >
-                <Plus className="h-5 w-5" />
+                <Plus className="h-5 w-5" aria-hidden="true" />
               </button>
             )}
           </div>
 
-          <p className="px-1 text-xs text-[#636366]">
-            Activa el switch en un básico para enviarlo al instante a Compras bajo <em>Básicos de casa / Parrilla</em>.
-          </p>
-
-          <ul className="divide-y divide-[#E5E5EA] overflow-hidden rounded-2xl border border-[#E5E5EA] bg-white">
-            {filteredBasics.map((basic) => (
+          <ul className="overflow-hidden rounded-2xl border border-black/[0.05] bg-white">
+            {filteredBasics.map((basic, idx) => (
               <li
                 key={basic.id}
-                className="flex min-h-[54px] items-center justify-between gap-2 py-1.5 pl-3.5 pr-1.5"
+                className={`flex min-h-[54px] items-center justify-between gap-2 py-1.5 pl-4 pr-1.5 ${
+                  idx > 0 ? 'border-t border-black/[0.06]' : ''
+                }`}
               >
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[15px] font-medium text-[#1C1C1E]">
+                  <p className="truncate text-[15px] font-medium text-[#111111]">
                     {basic.name}
                   </p>
                   <p
@@ -343,15 +382,15 @@ export function BaseTab({
                     aria-label={`${basic.name}: ${basic.needed ? 'Falta comprar' : 'OK en casa'}`}
                     disabled={shoppingMode}
                     onClick={() => onToggleBasic(basic.id)}
-                    className="inline-flex min-h-[44px] min-w-[52px] items-center justify-center disabled:opacity-50"
+                    className="inline-flex min-h-[44px] min-w-[50px] items-center justify-center rounded-xl disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
                   >
                     <span
-                      className={`flex h-[28px] w-[46px] items-center rounded-full p-0.5 transition-colors ${
-                        basic.needed ? 'bg-[#0051D5]' : 'bg-[#E5E5EA]'
+                      className={`flex h-[26px] w-[44px] items-center rounded-full p-0.5 transition-colors ${
+                        basic.needed ? 'bg-[#0051D5]' : 'bg-black/15'
                       }`}
                     >
                       <span
-                        className={`h-6 w-6 rounded-full bg-white shadow-xs transition-transform ${
+                        className={`h-[22px] w-[22px] rounded-full bg-white shadow-xs transition-transform ${
                           basic.needed ? 'translate-x-[18px]' : 'translate-x-0'
                         }`}
                       />
@@ -363,9 +402,9 @@ export function BaseTab({
                       type="button"
                       onClick={() => openEditBasic(basic)}
                       aria-label={`Editar ${basic.name}`}
-                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#636366] hover:bg-[#F2F2F7]"
+                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#636366] hover:bg-black/[0.04] hover:text-[#111111] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
                     >
-                      <Pencil className="h-4 w-4" />
+                      <Pencil className="h-4 w-4" aria-hidden="true" />
                     </button>
                   )}
                 </div>
@@ -377,16 +416,24 @@ export function BaseTab({
 
       {/* SUB-TAB 2: CATÁLOGO PERUANO */}
       {subTab === 'catalogo' && (
-        <div className="space-y-3">
+        <div
+          id="base-panel-catalogo"
+          role="tabpanel"
+          aria-labelledby="base-tab-catalogo"
+          className="space-y-3"
+        >
           <div className="flex items-center gap-2">
             <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8E8E93]" />
+              <Search
+                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#636366]"
+                aria-hidden="true"
+              />
               <input
                 type="text"
-                placeholder="Buscar ingrediente (ej. plyo, limon, aji)..."
+                placeholder="Buscar ingrediente..."
                 value={catalogQuery}
                 onChange={(e) => setCatalogQuery(e.target.value)}
-                className="min-h-[46px] w-full rounded-xl border border-[#E5E5EA] bg-white pl-10 pr-3 text-base text-[#1C1C1E] placeholder:text-[#8E8E93] focus:border-[#007AFF] focus:outline-none"
+                className="min-h-[46px] w-full rounded-xl border border-black/[0.06] bg-white pl-10 pr-3 text-base text-[#111111] placeholder:text-[#636366] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
               />
             </div>
             {!shoppingMode && (
@@ -394,9 +441,9 @@ export function BaseTab({
                 type="button"
                 onClick={openNewCatalog}
                 aria-label="Crear ingrediente en catálogo"
-                className="inline-flex min-h-[46px] min-w-[46px] shrink-0 items-center justify-center rounded-full bg-[#0051D5] text-white active:bg-[#0040AD]"
+                className="inline-flex min-h-[46px] min-w-[46px] shrink-0 items-center justify-center rounded-full bg-[#0051D5] text-white active:bg-[#0040AD] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-2"
               >
-                <Plus className="h-5 w-5" />
+                <Plus className="h-5 w-5" aria-hidden="true" />
               </button>
             )}
           </div>
@@ -407,7 +454,7 @@ export function BaseTab({
             onChange={(e) =>
               setCatalogCategory(e.target.value as 'Todas' | Category)
             }
-            className="min-h-[46px] w-full rounded-xl border border-[#E5E5EA] bg-white px-3.5 text-base font-medium text-[#1C1C1E]"
+            className="min-h-[46px] w-full rounded-xl border border-black/[0.06] bg-white px-3.5 text-base font-medium text-[#111111] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
           >
             <option value="Todas">Todas las categorías ({catalog.length})</option>
             {CATEGORIES.map((cat) => (
@@ -417,14 +464,16 @@ export function BaseTab({
             ))}
           </select>
 
-          <ul className="divide-y divide-[#E5E5EA] overflow-hidden rounded-2xl border border-[#E5E5EA] bg-white">
-            {filteredCatalog.map((item) => (
+          <ul className="overflow-hidden rounded-2xl border border-black/[0.05] bg-white">
+            {filteredCatalog.map((item, idx) => (
               <li
                 key={item.id}
-                className="flex min-h-[52px] items-center justify-between gap-2 pl-3.5 pr-1"
+                className={`flex min-h-[52px] items-center justify-between gap-2 pl-4 pr-1 ${
+                  idx > 0 ? 'border-t border-black/[0.06]' : ''
+                }`}
               >
                 <div className="min-w-0 flex-1 py-2">
-                  <p className="truncate text-[15px] font-medium text-[#1C1C1E]">
+                  <p className="truncate text-[15px] font-medium text-[#111111]">
                     {item.name}
                   </p>
                   <p className="text-xs text-[#636366]">
@@ -438,17 +487,17 @@ export function BaseTab({
                       type="button"
                       onClick={() => openEditCatalog(item)}
                       aria-label={`Editar ${item.name}`}
-                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#636366] hover:bg-[#F2F2F7]"
+                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#636366] hover:bg-black/[0.04] hover:text-[#111111] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
                     >
-                      <Pencil className="h-4 w-4" />
+                      <Pencil className="h-4 w-4" aria-hidden="true" />
                     </button>
                     <button
                       type="button"
                       onClick={() => onDeleteCatalogItem(item)}
                       aria-label={`Eliminar ${item.name}`}
-                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#8E8E93] hover:bg-red-50 hover:text-red-700"
+                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#636366] hover:bg-red-50 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </button>
                   </div>
                 )}
@@ -463,17 +512,22 @@ export function BaseTab({
         </div>
       )}
 
-      {/* SUB-TAB 3: COMBOS */}
+      {/* SUB-TAB 3: PLATOS FRECUENTES (COMBOS) */}
       {subTab === 'combos' && (
-        <div className="space-y-3">
+        <div
+          id="base-panel-combos"
+          role="tabpanel"
+          aria-labelledby="base-tab-combos"
+          className="space-y-3"
+        >
           {!shoppingMode && (
             <button
               type="button"
               onClick={openNewCombo}
-              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-[#0051D5] px-4 text-sm font-semibold text-white active:bg-[#0040AD]"
+              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-[#0051D5] px-4 text-sm font-semibold text-white active:bg-[#0040AD] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-2"
             >
-              <Plus className="h-4 w-4" />
-              Nuevo combo frecuente
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Nuevo plato frecuente
             </button>
           )}
 
@@ -481,15 +535,28 @@ export function BaseTab({
             {combos.map((combo) => (
               <div
                 key={combo.id}
-                className="rounded-2xl border border-[#E5E5EA] bg-white p-3.5"
+                className="rounded-2xl border border-black/[0.05] bg-white p-4"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <h3 className="text-[16px] font-semibold text-[#1C1C1E]">
-                      {combo.name}
-                    </h3>
-                    <p className="text-xs text-[#636366] tabular-nums">
-                      {combo.items.length} ingredientes
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-[16px] font-semibold text-[#111111]">
+                        {combo.name}
+                      </h3>
+                      {combo.tag && (
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-[#636366]">
+                          {combo.tag === 'Parrilla' && (
+                            <span
+                              className="h-1.5 w-1.5 rounded-full bg-[#D97706]"
+                              aria-hidden="true"
+                            />
+                          )}
+                          {combo.tag}
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 text-xs text-[#636366] tabular-nums">
+                      {combo.items.length} ingredientes · base {combo.baseDiners ?? 2}p
                     </p>
                   </div>
 
@@ -498,41 +565,31 @@ export function BaseTab({
                       <button
                         type="button"
                         onClick={() => openEditCombo(combo)}
-                        aria-label={`Editar combo ${combo.name}`}
-                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#636366] hover:bg-[#F2F2F7]"
+                        aria-label={`Editar plato ${combo.name}`}
+                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#636366] hover:bg-black/[0.04] hover:text-[#111111] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
                       >
-                        <Pencil className="h-4 w-4" />
+                        <Pencil className="h-4 w-4" aria-hidden="true" />
                       </button>
                       <button
                         type="button"
                         onClick={() => onDeleteCombo(combo)}
-                        aria-label={`Eliminar combo ${combo.name}`}
-                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#8E8E93] hover:bg-red-50 hover:text-red-700"
+                        aria-label={`Eliminar plato ${combo.name}`}
+                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#636366] hover:bg-red-50 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
                       </button>
                     </div>
                   )}
                 </div>
 
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {combo.items.map((item, idx) => {
-                    const qty = formatEntryQuantity(item.quantity, item.unit);
-                    return (
-                      <span
-                        key={`${combo.id}-${idx}`}
-                        className="rounded-lg bg-[#F2F2F7] px-2.5 py-1 text-xs font-medium text-[#1C1C1E] tabular-nums"
-                      >
-                        {item.name}
-                        {qty ? (
-                          <span className="ml-1 font-semibold text-[#0051D5]">
-                            {qty}
-                          </span>
-                        ) : null}
-                      </span>
-                    );
-                  })}
-                </div>
+                <p className="mt-2 text-xs leading-relaxed text-[#636366] tabular-nums">
+                  {combo.items
+                    .map((item) => {
+                      const qty = formatEntryQuantity(item.quantity, item.unit);
+                      return qty ? `${item.name} (${qty})` : item.name;
+                    })
+                    .join(' · ')}
+                </p>
               </div>
             ))}
           </div>
@@ -544,50 +601,14 @@ export function BaseTab({
         open={basicModalOpen}
         title={editingBasic ? 'Editar básico' : 'Nuevo básico de casa'}
         onClose={() => setBasicModalOpen(false)}
-      >
-        <form onSubmit={handleSubmitBasic} className="space-y-4">
-          <div>
-            <label
-              htmlFor="basic-name-input"
-              className="block text-sm font-semibold text-[#1C1C1E]"
-            >
-              Nombre
-            </label>
-            <input
-              id="basic-name-input"
-              type="text"
-              required
-              autoFocus
-              value={basicName}
-              onChange={(e) => setBasicName(e.target.value)}
-              placeholder="Ej. Papel aluminio, Carbón..."
-              className="mt-1.5 min-h-[48px] w-full rounded-xl border border-[#D1D1D6] bg-white px-3.5 text-base text-[#1C1C1E]"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="basic-note-input"
-              className="block text-sm font-semibold text-[#1C1C1E]"
-            >
-              Nota corta <span className="font-normal text-[#636366]">(opc.)</span>
-            </label>
-            <input
-              id="basic-note-input"
-              type="text"
-              value={basicNote}
-              onChange={(e) => setBasicNote(e.target.value)}
-              placeholder="Ej. bolsa de 5 kg"
-              className="mt-1.5 min-h-[48px] w-full rounded-xl border border-[#D1D1D6] bg-white px-3.5 text-base text-[#1C1C1E]"
-            />
-          </div>
-
+        footer={
           <div className="flex flex-col gap-2">
             <button
               type="submit"
-              className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl bg-[#0051D5] text-base font-semibold text-white"
+              form="basic-edit-form"
+              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#0051D5] text-sm font-semibold text-white active:bg-[#0040AD] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-2"
             >
-              <Check className="h-5 w-5" />
+              <Check className="h-4 w-4" aria-hidden="true" />
               Guardar
             </button>
             {editingBasic && (
@@ -597,12 +618,49 @@ export function BaseTab({
                   onDeleteBasic(editingBasic);
                   setBasicModalOpen(false);
                 }}
-                className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl border border-red-200 bg-red-50 text-sm font-semibold text-red-700"
+                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-red-50 text-sm font-semibold text-red-700 active:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
               >
-                <Trash2 className="h-4 w-4" />
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
                 Eliminar básico
               </button>
             )}
+          </div>
+        }
+      >
+        <form id="basic-edit-form" onSubmit={handleSubmitBasic} className="space-y-4">
+          <div>
+            <label
+              htmlFor="basic-name-input"
+              className="block text-sm font-semibold text-[#111111]"
+            >
+              Nombre
+            </label>
+            <input
+              id="basic-name-input"
+              type="text"
+              required
+              value={basicName}
+              onChange={(e) => setBasicName(e.target.value)}
+              placeholder="Ej. Papel aluminio, Carbón..."
+              className="mt-1.5 min-h-[48px] w-full rounded-xl border border-black/10 bg-white px-3.5 text-base text-[#111111] placeholder:text-[#636366] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="basic-note-input"
+              className="block text-sm font-semibold text-[#111111]"
+            >
+              Nota corta <span className="font-normal text-[#636366]">(opc.)</span>
+            </label>
+            <input
+              id="basic-note-input"
+              type="text"
+              value={basicNote}
+              onChange={(e) => setBasicNote(e.target.value)}
+              placeholder="Ej. bolsa de 5 kg"
+              className="mt-1.5 min-h-[48px] w-full rounded-xl border border-black/10 bg-white px-3.5 text-base text-[#111111] placeholder:text-[#636366] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+            />
           </div>
         </form>
       </BottomSheet>
@@ -612,12 +670,22 @@ export function BaseTab({
         open={catalogModalOpen}
         title={editingCatalog ? 'Editar ingrediente' : 'Nuevo ingrediente'}
         onClose={() => setCatalogModalOpen(false)}
+        footer={
+          <button
+            type="submit"
+            form="catalog-edit-form"
+            className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#0051D5] text-sm font-semibold text-white active:bg-[#0040AD] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-2"
+          >
+            <Check className="h-4 w-4" aria-hidden="true" />
+            Guardar ingrediente
+          </button>
+        }
       >
-        <form onSubmit={handleSubmitCatalog} className="space-y-4">
+        <form id="catalog-edit-form" onSubmit={handleSubmitCatalog} className="space-y-4">
           <div>
             <label
               htmlFor="cat-name-input"
-              className="block text-sm font-semibold text-[#1C1C1E]"
+              className="block text-sm font-semibold text-[#111111]"
             >
               Nombre
             </label>
@@ -625,18 +693,17 @@ export function BaseTab({
               id="cat-name-input"
               type="text"
               required
-              autoFocus
               value={catName}
               onChange={(e) => setCatName(e.target.value)}
               placeholder="Ej. Palta fuerte"
-              className="mt-1.5 min-h-[48px] w-full rounded-xl border border-[#D1D1D6] bg-white px-3.5 text-base text-[#1C1C1E]"
+              className="mt-1.5 min-h-[48px] w-full rounded-xl border border-black/10 bg-white px-3.5 text-base text-[#111111] placeholder:text-[#636366] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
             />
           </div>
 
           <div>
             <label
               htmlFor="cat-category-select"
-              className="block text-sm font-semibold text-[#1C1C1E]"
+              className="block text-sm font-semibold text-[#111111]"
             >
               Pasillo de supermercado
             </label>
@@ -644,7 +711,7 @@ export function BaseTab({
               id="cat-category-select"
               value={catCategory}
               onChange={(e) => setCatCategory(e.target.value as Category)}
-              className="mt-1.5 min-h-[48px] w-full rounded-xl border border-[#D1D1D6] bg-white px-3 text-base text-[#1C1C1E]"
+              className="mt-1.5 min-h-[48px] w-full rounded-xl border border-black/10 bg-white px-3 text-base text-[#111111] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
             >
               {CATEGORIES.map((cat) => (
                 <option key={cat} value={cat}>
@@ -657,7 +724,7 @@ export function BaseTab({
           <div>
             <label
               htmlFor="cat-unit-select"
-              className="block text-sm font-semibold text-[#1C1C1E]"
+              className="block text-sm font-semibold text-[#111111]"
             >
               Unidad por defecto
             </label>
@@ -665,7 +732,7 @@ export function BaseTab({
               id="cat-unit-select"
               value={catUnit}
               onChange={(e) => setCatUnit(e.target.value as Unit)}
-              className="mt-1.5 min-h-[48px] w-full rounded-xl border border-[#D1D1D6] bg-white px-3 text-base text-[#1C1C1E]"
+              className="mt-1.5 min-h-[48px] w-full rounded-xl border border-black/10 bg-white px-3 text-base text-[#111111] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
             >
               {UNITS.map((u) => (
                 <option key={u} value={u}>
@@ -674,30 +741,33 @@ export function BaseTab({
               ))}
             </select>
           </div>
-
-          <button
-            type="submit"
-            className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl bg-[#0051D5] text-base font-semibold text-white"
-          >
-            <Check className="h-5 w-5" />
-            Guardar ingrediente
-          </button>
         </form>
       </BottomSheet>
 
-      {/* Combo Create/Edit Sheet */}
+      {/* Frequent Dish (Combo) Create/Edit Sheet — tapping any ingredient edits its qty/unit/note */}
       <BottomSheet
         open={comboModalOpen}
-        title={editingComboId ? 'Editar combo' : 'Nuevo combo'}
+        title={editingComboId ? 'Editar plato frecuente' : 'Nuevo plato frecuente'}
         onClose={() => setComboModalOpen(false)}
+        footer={
+          <button
+            type="submit"
+            form="combo-edit-form"
+            disabled={!comboName.trim() || comboItems.length === 0}
+            className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#0051D5] text-sm font-semibold text-white active:bg-[#0040AD] disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-2"
+          >
+            <Check className="h-4 w-4" aria-hidden="true" />
+            Guardar plato
+          </button>
+        }
       >
-        <form onSubmit={handleSubmitCombo} className="space-y-4">
+        <form id="combo-edit-form" onSubmit={handleSubmitCombo} className="space-y-4">
           <div>
             <label
               htmlFor="edit-combo-name"
-              className="block text-sm font-semibold text-[#1C1C1E]"
+              className="block text-sm font-semibold text-[#111111]"
             >
-              Nombre del combo
+              Nombre del plato
             </label>
             <input
               id="edit-combo-name"
@@ -706,49 +776,86 @@ export function BaseTab({
               value={comboName}
               onChange={(e) => setComboName(e.target.value)}
               placeholder="Ej. Parrilla clásica"
-              className="mt-1.5 min-h-[48px] w-full rounded-xl border border-[#D1D1D6] bg-white px-3.5 text-base text-[#1C1C1E]"
+              className="mt-1.5 min-h-[48px] w-full rounded-xl border border-black/10 bg-white px-3.5 text-base text-[#111111] placeholder:text-[#636366] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
             />
           </div>
 
           <div>
+            <span className="block text-xs font-semibold uppercase tracking-wide text-[#636366]">
+              Etiqueta opcional
+            </span>
+            <div className="mt-1.5 grid grid-cols-3 gap-2">
+              {QUICK_MEAL_TAGS.map((tagOpt) => {
+                const active = comboTag === tagOpt;
+                return (
+                  <button
+                    key={tagOpt}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setComboTag(active ? undefined : tagOpt)}
+                    className={`min-h-[44px] rounded-xl border px-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] ${
+                      active
+                        ? 'border-[#0051D5] bg-[#0051D5] text-white'
+                        : 'border-black/[0.08] bg-white text-[#111111]'
+                    }`}
+                  >
+                    {tagOpt}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
             <div className="flex items-center justify-between">
-              <span className="text-sm font-semibold text-[#1C1C1E]">
+              <span className="text-sm font-semibold text-[#111111]">
                 Ingredientes ({comboItems.length})
               </span>
               <button
                 type="button"
-                onClick={() => setComboItemPickerOpen(true)}
-                className="inline-flex min-h-[44px] items-center gap-1 rounded-xl bg-[#007AFF]/10 px-3 text-xs font-semibold text-[#0051D5]"
+                onClick={() => {
+                  setEditingComboItemIndex(null);
+                  setComboItemPickerOpen(true);
+                }}
+                className="inline-flex min-h-[44px] items-center gap-1 rounded-xl px-2.5 text-xs font-semibold text-[#0051D5] hover:bg-[#0051D5]/8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
               >
-                <Plus className="h-4 w-4" />
+                <Plus className="h-4 w-4" aria-hidden="true" />
                 Agregar
               </button>
             </div>
 
             {comboItems.length > 0 ? (
-              <ul className="mt-2 divide-y divide-[#E5E5EA] rounded-xl border border-[#E5E5EA] bg-[#F2F2F7]/50">
+              <ul className="mt-1.5 overflow-hidden rounded-2xl border border-black/[0.06] bg-white">
                 {comboItems.map((item, idx) => {
                   const qty = formatEntryQuantity(item.quantity, item.unit);
                   return (
                     <li
                       key={`${item.name}-${idx}`}
-                      className="flex min-h-[46px] items-center justify-between gap-2 pl-3 pr-1"
+                      className={idx > 0 ? 'border-t border-black/[0.06]' : ''}
                     >
-                      <span className="truncate text-sm font-medium text-[#1C1C1E] tabular-nums">
-                        {item.name}
-                        {qty ? ` · ${qty}` : ''}
-                      </span>
                       <button
                         type="button"
-                        onClick={() =>
-                          setComboItems((prev) =>
-                            prev.filter((_, i) => i !== idx)
-                          )
-                        }
-                        aria-label={`Quitar ${item.name}`}
-                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[#636366] hover:text-red-700"
+                        onClick={() => {
+                          setEditingComboItemIndex(idx);
+                          setComboItemPickerOpen(true);
+                        }}
+                        className="flex min-h-[46px] w-full items-center justify-between gap-3 px-3.5 py-2 text-left hover:bg-[#F5F5F7] active:bg-black/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0051D5]"
                       >
-                        <X className="h-4 w-4" />
+                        <div className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-medium text-[#111111]">
+                            {item.name}
+                          </span>
+                          {item.note && (
+                            <span className="block truncate text-xs text-[#636366]">
+                              {item.note}
+                            </span>
+                          )}
+                        </div>
+                        {qty && (
+                          <span className="shrink-0 text-xs font-semibold text-[#636366] tabular-nums">
+                            {qty}
+                          </span>
+                        )}
                       </button>
                     </li>
                   );
@@ -756,30 +863,43 @@ export function BaseTab({
               </ul>
             ) : (
               <p className="mt-2 text-xs text-[#636366]">
-                Agrega al menos un ingrediente para guardar el combo.
+                Agrega al menos un ingrediente para guardar el plato.
+              </p>
+            )}
+            {comboItems.length > 0 && (
+              <p className="mt-1.5 text-[11px] text-[#636366]">
+                Toca cualquier ingrediente para editar su cantidad, unidad o quitarlo.
               </p>
             )}
           </div>
-
-          <button
-            type="submit"
-            disabled={!comboName.trim() || comboItems.length === 0}
-            className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl bg-[#0051D5] text-base font-semibold text-white disabled:opacity-40"
-          >
-            <Check className="h-5 w-5" />
-            Guardar combo
-          </button>
         </form>
       </BottomSheet>
 
       <IngredientPickerModal
         open={comboItemPickerOpen}
-        title="Agregar ingrediente al combo"
+        title={
+          editingComboEntry
+            ? 'Editar ingrediente del plato'
+            : 'Agregar ingrediente al plato'
+        }
         catalog={catalog}
+        initialEntry={editingComboEntry}
         hideAssignee
-        onSave={handleAddComboIngredient}
+        onSave={handleSaveComboIngredient}
         onSaveMany={handleAddManyComboIngredients}
-        onClose={() => setComboItemPickerOpen(false)}
+        onDelete={
+          editingComboItemIndex !== null
+            ? () => {
+                const idxToRemove = editingComboItemIndex;
+                setComboItems((prev) => prev.filter((_, i) => i !== idxToRemove));
+                setEditingComboItemIndex(null);
+              }
+            : undefined
+        }
+        onClose={() => {
+          setComboItemPickerOpen(false);
+          setEditingComboItemIndex(null);
+        }}
       />
     </div>
   );

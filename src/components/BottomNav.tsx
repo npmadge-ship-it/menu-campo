@@ -7,6 +7,9 @@ interface BottomNavProps {
   onSelectTab: (tab: ActiveTab) => void;
 }
 
+/**
+ * Mobile-only bottom tab bar (`md:hidden`). Desktop uses the centered TopBar tabs.
+ */
 export function BottomNav({
   activeTab,
   pendingCount,
@@ -30,10 +33,10 @@ export function BottomNav({
 
   return (
     <nav
-      aria-label="Navegación principal"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-[#E5E5EA] bg-white/90 backdrop-blur-md safe-bottom"
+      aria-label="Navegación inferior"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-black/[0.06] bg-white/95 backdrop-blur-md safe-bottom md:hidden"
     >
-      <div className="mx-auto grid max-w-md grid-cols-3 px-2 pt-1.5 md:max-w-2xl">
+      <div className="mx-auto grid max-w-md grid-cols-3 px-2 pt-1">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const active = activeTab === tab.id;
@@ -43,14 +46,18 @@ export function BottomNav({
               type="button"
               onClick={() => onSelectTab(tab.id)}
               aria-current={active ? 'page' : undefined}
-              className={`relative flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-2xl transition ${
+              className={`relative flex min-h-[50px] flex-col items-center justify-center gap-0.5 rounded-xl transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-2 ${
                 active
-                  ? 'text-[#0051D5] font-semibold'
-                  : 'text-[#636366] font-medium active:bg-[#F2F2F7]'
+                  ? 'font-semibold text-[#0051D5]'
+                  : 'font-medium text-[#636366] active:bg-black/[0.04]'
               }`}
             >
               <span className="relative">
-                <Icon className={`h-5 w-5 ${active ? 'stroke-[2.3]' : ''}`} />
+                <Icon
+                  className="h-5 w-5"
+                  strokeWidth={active ? 2.1 : 1.75}
+                  aria-hidden="true"
+                />
                 {tab.badge !== undefined && (
                   <span className="absolute -right-3.5 -top-1.5 flex h-4 min-w-[17px] items-center justify-center rounded-full bg-[#0051D5] px-1 text-[10px] font-bold text-white tabular-nums">
                     {tab.badge > 99 ? '99+' : tab.badge}

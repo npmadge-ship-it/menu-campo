@@ -76,6 +76,32 @@ export function serializeFingerprint(fp: QuantityFingerprint): string {
   });
 }
 
+export function parseFingerprint(snapshot: string | undefined): QuantityFingerprint | null {
+  if (!snapshot) return null;
+  try {
+    const parsed = JSON.parse(snapshot) as Partial<QuantityFingerprint>;
+    if (
+      typeof parsed === 'object' &&
+      parsed !== null &&
+      typeof parsed.grams === 'number' &&
+      typeof parsed.ml === 'number' &&
+      typeof parsed.noQtyCount === 'number' &&
+      typeof parsed.units === 'object' &&
+      parsed.units !== null
+    ) {
+      return {
+        grams: parsed.grams,
+        ml: parsed.ml,
+        units: parsed.units as Record<string, number>,
+        noQtyCount: parsed.noQtyCount,
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Delta-Safe comparison: returns true if the current total quantity exceeds
  * or adds new/incompatible items beyond the snapshot saved when checked.
@@ -85,32 +111,59 @@ export function hasQuantityIncreased(
   current: QuantityFingerprint
 ): boolean {
   if (!checkedSnapshot) return false;
-  try {
-    const prev = JSON.parse(checkedSnapshot) as QuantityFingerprint;
-    if (
-      typeof prev !== 'object' ||
-      prev === null ||
-      typeof prev.grams !== 'number' ||
-      typeof prev.ml !== 'number' ||
-      typeof prev.noQtyCount !== 'number' ||
-      typeof prev.units !== 'object'
-    ) {
-      return checkedSnapshot !== serializeFingerprint(current);
-    }
-
-    const EPS = 1e-4;
-    if (current.grams > prev.grams + EPS) return true;
-    if (current.ml > prev.ml + EPS) return true;
-    if (current.noQtyCount > prev.noQtyCount) return true;
-
-    for (const [unit, amount] of Object.entries(current.units)) {
-      const prevAmount = prev.units[unit] ?? 0;
-      if (amount > prevAmount + EPS) return true;
-    }
-    return false;
-  } catch {
+  const prev = parseFingerprint(checkedSnapshot);
+  if (!prev) {
     return checkedSnapshot !== serializeFingerprint(current);
   }
+
+  const EPS = 1e-4;
+  if (current.grams > prev.grams + EPS) return true;
+  if (current.ml > prev.ml + EPS) return true;
+  if (current.noQtyCount > prev.noQtyCount) return true;
+
+  for (const [unit, amount] of Object.entries(current.units)) {
+    const prevAmount = prev.units[unit] ?? 0;
+    if (amount > prevAmount + EPS) return true;
+  }
+  return false;
+}
+
+/**
+ * Computes human-readable "already bought" and "remaining delta" strings
+ * when Delta-Safe unchecks an item after more quantity was added.
+ */
+export function computeDeltaContext(
+  checkedSnapshot: string | undefined,
+  current: QuantityFingerprint
+): { previouslyBoughtDisplay?: string; deltaRemainingDisplay?: string } {
+  const prev = parseFingerprint(checkedSnapshot);
+  if (!prev) return {};
+
+  const previouslyBoughtDisplay = formatFingerprintDisplay(prev) || undefined;
+
+  const EPS = 1e-4;
+  const deltaFp: QuantityFingerprint = {
+    grams: Math.max(0, current.grams - prev.grams > EPS ? current.grams - prev.grams : 0),
+    ml: Math.max(0, current.ml - prev.ml > EPS ? current.ml - prev.ml : 0),
+    units: {},
+    noQtyCount: Math.max(0, current.noQtyCount - prev.noQtyCount),
+  };
+
+  for (const [unit, amount] of Object.entries(current.units)) {
+    const diff = amount - (prev.units[unit] ?? 0);
+    if (diff > EPS) {
+      deltaFp.units[unit] = diff;
+    }
+  }
+
+  const deltaDisplay = formatFingerprintDisplay(deltaFp);
+  const deltaRemainingDisplay = deltaDisplay
+    ? `+${deltaDisplay}`
+    : deltaFp.noQtyCount > 0
+      ? '+extra'
+      : undefined;
+
+  return { previouslyBoughtDisplay, deltaRemainingDisplay };
 }
 
 export function formatFingerprintDisplay(fp: QuantityFingerprint): string {
@@ -152,6 +205,44 @@ export function formatFingerprintDisplay(fp: QuantityFingerprint): string {
     return `${joined} + extra`;
   }
   return joined;
+}
+
+/**
+ * Resolves the real unit of a consolidated shopping item BEFORE falling back
+ * to `catalog.defaultUnit`, preventing unit corruption when opening `⋯` on migrated items.
+ */
+export function resolveConsolidatedUnit(
+  item: Pick<AggregatedShoppingItem, 'overrideUnit' | 'fingerprint' | 'ingredientId'>,
+  catalog: CatalogItem[] = []
+): Unit {
+  if (item.overrideUnit) {
+    return item.overrideUnit;
+  }
+
+  const fp = item.fingerprint;
+  if (fp.grams > 0) {
+    return fp.grams >= 1000 ? 'kg' : 'g';
+  }
+  if (fp.ml > 0) {
+    return fp.ml >= 1000 ? 'L' : 'ml';
+  }
+
+  const activeUnit = DISCRETE_UNIT_ORDER.find((u) => (fp.units[u] ?? 0) > 0);
+  if (activeUnit) {
+    return activeUnit;
+  }
+
+  const otherUnit = Object.keys(fp.units).find((u) => fp.units[u] > 0) as Unit | undefined;
+  if (otherUnit) {
+    return otherUnit;
+  }
+
+  if (item.ingredientId) {
+    const catItem = catalog.find((c) => c.id === item.ingredientId);
+    if (catItem) return catItem.defaultUnit;
+  }
+
+  return 'und';
 }
 
 function addQuantityToFingerprint(
@@ -201,8 +292,6 @@ export function aggregateShoppingList(
     catalogByNormalizedName.set(normalizeText(item.name), item);
   }
 
-  // Also map normalized names seen from entries with ingredientId so free-text
-  // duplicates merge into the same row even when catalog wasn't passed.
   const seenNameToKey = new Map<string, string>();
 
   const pushEntry = (
@@ -350,6 +439,9 @@ export function aggregateShoppingList(
 
     const effectiveChecked = wasChecked && !increased;
     const isUpdated = increased;
+    const deltaContext = isUpdated
+      ? computeDeltaContext(state?.checkedQuantitySnapshot, bucket.fingerprint)
+      : {};
 
     const assignee =
       state?.overrideAssignee !== undefined
@@ -359,7 +451,6 @@ export function aggregateShoppingList(
     // Anti-misleading-notes rule:
     // Show note on main row ONLY if it's a manual shopping note (overrideNote)
     // OR the item comes from a single origin without multi-day conflicts.
-    // Multi-day partial cooking notes remain visible per meal inside `sources`.
     const note =
       state?.overrideNote !== undefined
         ? state.overrideNote
@@ -384,6 +475,8 @@ export function aggregateShoppingList(
       note,
       checked: effectiveChecked,
       isUpdated,
+      previouslyBoughtDisplay: deltaContext.previouslyBoughtDisplay,
+      deltaRemainingDisplay: deltaContext.deltaRemainingDisplay,
       sources: bucket.sources,
     });
   }

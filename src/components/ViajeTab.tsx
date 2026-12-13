@@ -1,17 +1,16 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookmarkPlus,
   Calendar,
-  ChevronDown,
   Copy,
-  Layers,
+  Eraser,
+  FileText,
   Lock,
   Minus,
-  Moon,
   MoreHorizontal,
+  Pencil,
   Plus,
-  Sparkles,
-  Sun,
+  Search,
   Trash2,
   Users,
 } from 'lucide-react';
@@ -22,16 +21,24 @@ import {
   type IngredientEntry,
   type MealSlot,
   type MealType,
+  type QuickMealTag,
   type Trip,
+  type TripDay,
 } from '../types';
+import {
+  formatComboMealTag,
+  scaleComboItems,
+} from '../utils/comboScaling';
 import {
   buildTripDays,
   formatDateRange,
   formatDayHeading,
   formatISODate,
   formatShortDay,
+  generateDateRange,
   parseLocalDate,
 } from '../utils/dateUtils';
+import { fuzzySearchItems } from '../utils/fuzzySearch';
 import { formatEntryQuantity } from '../utils/shoppingAggregator';
 import { createId } from '../utils/textUtils';
 import { AnimatedList } from './AnimatedList';
@@ -39,10 +46,8 @@ import { BottomSheet } from './BottomSheet';
 import { ConfirmModal } from './ConfirmModal';
 import { IngredientPickerModal } from './IngredientPickerModal';
 
-type QuickTag = (typeof QUICK_MEAL_TAGS)[number];
-
 function splitMealTag(rawTag: string): {
-  badge: QuickTag | null;
+  badge: QuickMealTag | null;
   description: string;
 } {
   const trimmed = rawTag.trim();
@@ -60,7 +65,7 @@ function splitMealTag(rawTag: string): {
   return { badge: null, description: trimmed };
 }
 
-function composeMealTag(badge: QuickTag | null, description: string): string {
+function composeMealTag(badge: QuickMealTag | null, description: string): string {
   const cleanDesc = description.trim();
   if (badge && cleanDesc) return `${badge} · ${cleanDesc}`;
   if (badge) return badge;
@@ -70,6 +75,53 @@ function composeMealTag(badge: QuickTag | null, description: string): string {
 function formatDayChip(dateStr: string): string {
   const dt = parseLocalDate(dateStr);
   return `${formatShortDay(dateStr)} ${dt.getDate()}`;
+}
+
+/**
+ * Updates trip days preserving existing day meals even when the start date shifts
+ * or the trip length grows/shrinks.
+ */
+function resizeOrShiftTripDays(
+  existingDays: TripDay[],
+  newStartDate: string,
+  newEndDate: string,
+  defaultDiners: number
+): TripDay[] {
+  const targetDates = generateDateRange(newStartDate, newEndDate);
+  const startChanged = existingDays[0]?.date !== newStartDate;
+
+  if (!startChanged) {
+    return buildTripDays(newStartDate, newEndDate, defaultDiners, existingDays);
+  }
+
+  return targetDates.map((date, idx) => {
+    const existing = existingDays[idx];
+    if (existing) {
+      return {
+        ...existing,
+        date,
+      };
+    }
+    return {
+      date,
+      almuerzo: {
+        id: createId('meal'),
+        type: 'almuerzo',
+        enabled: true,
+        diners: defaultDiners,
+        tag: '',
+        ingredients: [],
+      },
+      cena: {
+        id: createId('meal'),
+        type: 'cena',
+        enabled: true,
+        diners: defaultDiners,
+        tag: '',
+        ingredients: [],
+      },
+    };
+  });
 }
 
 interface ViajeTabProps {
@@ -85,6 +137,7 @@ interface ViajeTabProps {
   onUpdateTrip: (updatedTrip: Trip, undoMessage?: string, previousTrip?: Trip) => void;
   onAddCatalogItems: (items: CatalogItem[]) => void;
   onSaveCombo: (combo: Combo) => void;
+  onOpenAiPlanner: () => void;
   onGoToCompras: () => void;
 }
 
@@ -94,8 +147,13 @@ type PickerTarget =
   | null;
 
 type MealMenuTarget = { dayDate: string; mealType: MealType } | null;
-type ComboApplyTarget = { dayDate: string; mealType: MealType } | null;
-type SaveComboTarget = { items: IngredientEntry[]; suggestedName: string } | null;
+type PresetDishTarget = { dayDate: string; mealType: MealType } | null;
+type SaveComboTarget = {
+  items: IngredientEntry[];
+  suggestedName: string;
+  tag?: QuickMealTag;
+  baseDiners: number;
+} | null;
 
 export function ViajeTab({
   trips,
@@ -110,19 +168,26 @@ export function ViajeTab({
   onUpdateTrip,
   onAddCatalogItems,
   onSaveCombo,
+  onOpenAiPlanner,
   onGoToCompras,
 }: ViajeTabProps) {
   const [tripDrawerOpen, setTripDrawerOpen] = useState(false);
   const [newTripOpen, setNewTripOpen] = useState(false);
+  const [editTripOpen, setEditTripOpen] = useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [pickerTarget, setPickerTarget] = useState<PickerTarget>(null);
   const [mealMenuTarget, setMealMenuTarget] = useState<MealMenuTarget>(null);
-  const [comboApplyTarget, setComboApplyTarget] = useState<ComboApplyTarget>(null);
+  const [presetDishTarget, setPresetDishTarget] = useState<PresetDishTarget>(null);
+  const [presetQuery, setPresetQuery] = useState('');
   const [saveComboTarget, setSaveComboTarget] = useState<SaveComboTarget>(null);
   const [comboNameInput, setComboNameInput] = useState('');
   const [activeDayChip, setActiveDayChip] = useState<string>(
     activeTrip.days[0]?.date ?? ''
   );
+
+  // Scroll-spy lock during programmatic smooth scroll
+  const programmaticScrollTimerRef = useRef<number | null>(null);
+  const isProgrammaticScrollRef = useRef(false);
 
   // New trip form state
   const todayStr = formatISODate(new Date());
@@ -134,6 +199,80 @@ export function ViajeTab({
     return formatISODate(dt);
   });
   const [newDiners, setNewDiners] = useState(2);
+
+  // Edit trip form state
+  const [editTripName, setEditTripName] = useState('');
+  const [editTripStart, setEditTripStart] = useState('');
+  const [editTripEnd, setEditTripEnd] = useState('');
+  const [editTripDiners, setEditTripDiners] = useState(2);
+
+  // Keep activeDayChip valid when switching trips
+  useEffect(() => {
+    const valid = activeTrip.days.some((d) => d.date === activeDayChip);
+    if (!valid && activeDayChip !== 'extras') {
+      setActiveDayChip(activeTrip.days[0]?.date ?? '');
+    }
+  }, [activeTrip.id, activeTrip.days, activeDayChip]);
+
+  // Real IntersectionObserver scroll-spy for sticky day chips
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return;
+
+    const sectionEls = Array.from(
+      document.querySelectorAll<HTMLElement>('[data-day-section]')
+    );
+    if (sectionEls.length === 0) return;
+
+    const visibleRatios = new Map<string, number>();
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const key = entry.target.getAttribute('data-day-section');
+          if (!key) continue;
+          if (entry.isIntersecting) {
+            visibleRatios.set(key, entry.intersectionRatio);
+          } else {
+            visibleRatios.delete(key);
+          }
+        }
+
+        if (isProgrammaticScrollRef.current) return;
+
+        // Pick the earliest visible section in DOM order that intersects top zone
+        for (const el of sectionEls) {
+          const key = el.getAttribute('data-day-section');
+          if (key && visibleRatios.has(key)) {
+            setActiveDayChip(key);
+            break;
+          }
+        }
+      },
+      {
+        rootMargin: '-112px 0px -58% 0px',
+        threshold: [0, 0.1, 0.5],
+      }
+    );
+
+    sectionEls.forEach((el) => observer.observe(el));
+
+    return () => {
+      observer.disconnect();
+      if (programmaticScrollTimerRef.current !== null) {
+        window.clearTimeout(programmaticScrollTimerRef.current);
+      }
+    };
+  }, [activeTrip.id, activeTrip.days.length]);
+
+  const filteredPresetCombos = useMemo(() => {
+    if (!presetQuery.trim()) return combos;
+    return fuzzySearchItems(
+      combos,
+      presetQuery,
+      (c) => `${c.name} ${c.tag ?? ''} ${c.items.map((i) => i.name).join(' ')}`,
+      combos.length
+    ).map((r) => r.item);
+  }, [combos, presetQuery]);
 
   const mutateMeal = (
     dayDate: string,
@@ -241,9 +380,18 @@ export function ViajeTab({
     }
   };
 
-  const handleApplyCombo = (combo: Combo) => {
-    if (!comboApplyTarget || shoppingMode) return;
-    const newEntries: IngredientEntry[] = combo.items.map((item) => ({
+  /**
+   * 1-tap preset dish selector: replaces the slot content and scales quantities
+   * cleanly for the slot's current diners (without splitting packages), with Undo.
+   */
+  const handleApplyPresetDish = (combo: Combo) => {
+    if (!presetDishTarget || shoppingMode) return;
+    const targetDay = activeTrip.days.find((d) => d.date === presetDishTarget.dayDate);
+    const targetMeal = targetDay?.[presetDishTarget.mealType];
+    const diners = targetMeal?.diners ?? activeTrip.defaultDiners;
+    const scaled = scaleComboItems(combo.items, diners, combo.baseDiners ?? 2);
+
+    const newEntries: IngredientEntry[] = scaled.map((item) => ({
       id: createId('ing'),
       ingredientId: item.ingredientId,
       name: item.name,
@@ -253,17 +401,20 @@ export function ViajeTab({
       assignee: 'Sin asignar',
       note: item.note,
     }));
+
     mutateMeal(
-      comboApplyTarget.dayDate,
-      comboApplyTarget.mealType,
+      presetDishTarget.dayDate,
+      presetDishTarget.mealType,
       (meal) => ({
         ...meal,
-        tag: meal.tag || combo.name,
-        ingredients: [...meal.ingredients, ...newEntries],
+        enabled: true,
+        tag: formatComboMealTag(combo),
+        ingredients: newEntries,
       }),
-      `Combo "${combo.name}" agregado`
+      `Plato aplicado: ${combo.name}`
     );
-    setComboApplyTarget(null);
+    setPresetDishTarget(null);
+    setPresetQuery('');
   };
 
   const handleCreateComboSubmit = (e: React.FormEvent) => {
@@ -272,6 +423,8 @@ export function ViajeTab({
     const combo: Combo = {
       id: createId('combo'),
       name: comboNameInput.trim(),
+      tag: saveComboTarget.tag,
+      baseDiners: saveComboTarget.baseDiners,
       items: saveComboTarget.items.map((ing) => ({
         ingredientId: ing.ingredientId,
         name: ing.name,
@@ -311,8 +464,52 @@ export function ViajeTab({
     setNewName('');
   };
 
+  const openEditTripSheet = () => {
+    setEditTripName(activeTrip.name);
+    setEditTripStart(activeTrip.startDate);
+    setEditTripEnd(activeTrip.endDate);
+    setEditTripDiners(activeTrip.defaultDiners);
+    setTripDrawerOpen(false);
+    setEditTripOpen(true);
+  };
+
+  const handleSaveEditTrip = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanName = editTripName.trim() || activeTrip.name;
+    const start = editTripStart || activeTrip.startDate;
+    const end = editTripEnd && editTripEnd >= start ? editTripEnd : start;
+    const diners = Math.max(1, editTripDiners);
+    const updatedDays = resizeOrShiftTripDays(
+      activeTrip.days,
+      start,
+      end,
+      diners
+    );
+
+    const updatedTrip: Trip = {
+      ...activeTrip,
+      name: cleanName,
+      startDate: start,
+      endDate: end,
+      defaultDiners: diners,
+      days: updatedDays,
+      updatedAt: new Date().toISOString(),
+    };
+    onUpdateTrip(updatedTrip, 'Viaje actualizado', activeTrip);
+    setEditTripOpen(false);
+  };
+
   const scrollToSection = (elementId: string, chipKey: string) => {
     setActiveDayChip(chipKey);
+    isProgrammaticScrollRef.current = true;
+    if (programmaticScrollTimerRef.current !== null) {
+      window.clearTimeout(programmaticScrollTimerRef.current);
+    }
+    programmaticScrollTimerRef.current = window.setTimeout(() => {
+      isProgrammaticScrollRef.current = false;
+      programmaticScrollTimerRef.current = null;
+    }, 650);
+
     const el = document.getElementById(elementId);
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -329,70 +526,153 @@ export function ViajeTab({
     ? splitMealTag(activeMenuMeal.tag)
     : { badge: null, description: '' };
 
+  const extrasSection = (
+    <section
+      id="trip-extras"
+      data-day-section="extras"
+      className="scroll-mt-28 lg:sticky lg:top-[108px]"
+    >
+      <div className="mb-1.5 flex items-center justify-between px-1">
+        <h2 className="text-[13px] font-semibold uppercase tracking-wide text-[#636366]">
+          Extras del viaje
+        </h2>
+        <span className="text-xs font-semibold text-[#636366] tabular-nums">
+          {activeTrip.extras.length}
+        </span>
+      </div>
+
+      <div className="overflow-hidden rounded-2xl border border-black/[0.05] bg-white px-4 py-1">
+        {activeTrip.extras.length > 0 && (
+          <AnimatedList>
+            {activeTrip.extras.map((extra, idx) => {
+              const qty = formatEntryQuantity(extra.quantity, extra.unit);
+              return (
+                <li
+                  key={extra.id}
+                  className={idx > 0 ? 'border-t border-black/[0.06]' : ''}
+                >
+                  <button
+                    type="button"
+                    disabled={shoppingMode}
+                    onClick={() =>
+                      setPickerTarget({ kind: 'extra', editing: extra })
+                    }
+                    className="flex min-h-[44px] w-full items-center justify-between gap-3 py-2.5 text-left active:bg-black/[0.03] disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0051D5]"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-baseline gap-1.5">
+                        <span className="text-[15px] font-medium text-[#111111]">
+                          {extra.name}
+                        </span>
+                        {extra.assignee !== 'Sin asignar' && (
+                          <span className="shrink-0 text-[11px] font-semibold uppercase text-[#636366]">
+                            · {extra.assignee === 'Nicolás' ? 'N' : 'C'}
+                          </span>
+                        )}
+                      </div>
+                      {extra.note && (
+                        <p className="mt-0.5 line-clamp-2 text-xs text-[#636366]">
+                          {extra.note}
+                        </p>
+                      )}
+                    </div>
+
+                    {qty && (
+                      <span className="shrink-0 whitespace-nowrap text-[14px] font-medium text-[#636366] tabular-nums">
+                        {qty}
+                      </span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </AnimatedList>
+        )}
+
+        {!shoppingMode && (
+          <div
+            className={
+              activeTrip.extras.length > 0
+                ? 'border-t border-black/[0.06]'
+                : ''
+            }
+          >
+            <button
+              type="button"
+              onClick={() => setPickerTarget({ kind: 'extra' })}
+              className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-[#0051D5] active:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Extra
+            </button>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+
   return (
     <div className="space-y-4">
       {shoppingMode && (
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#E5E5EA] bg-white px-4 py-3 text-sm text-[#1C1C1E]">
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-black/[0.05] bg-white px-4 py-3 text-sm text-[#111111]">
           <div className="flex items-center gap-2 font-medium">
-            <Lock className="h-4 w-4 shrink-0 text-[#0051D5]" />
+            <Lock className="h-4 w-4 shrink-0 text-[#0051D5]" aria-hidden="true" />
             <span>Menú protegido en Modo Súper.</span>
           </div>
           <button
             type="button"
             onClick={onGoToCompras}
-            className="min-h-[44px] shrink-0 rounded-xl bg-[#0051D5] px-3 text-xs font-semibold text-white"
+            className="min-h-[44px] shrink-0 rounded-xl bg-[#0051D5] px-3.5 text-xs font-semibold text-white active:bg-[#0040AD] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-2"
           >
             Ir a Compras
           </button>
         </div>
       )}
 
-      {/* Active Trip Header Card */}
-      <section className="rounded-2xl border border-[#E5E5EA] bg-white p-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={() => setTripDrawerOpen(true)}
-            className="flex min-h-[48px] min-w-0 flex-1 items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left active:bg-[#F2F2F7]"
-          >
-            <div className="min-w-0">
-              <p className="text-[16px] font-bold leading-snug text-[#1C1C1E]">
-                {activeTrip.name}
-              </p>
-              <div className="mt-0.5 flex items-center gap-2 text-xs text-[#636366] tabular-nums">
-                <span className="inline-flex items-center gap-1">
-                  <Calendar className="h-3.5 w-3.5 text-[#007AFF]" />
-                  {formatDateRange(activeTrip.startDate, activeTrip.endDate)}
-                </span>
-                <span>·</span>
-                <span className="inline-flex items-center gap-1">
-                  <Users className="h-3.5 w-3.5 text-[#636366]" />
-                  {activeTrip.defaultDiners} pers.
-                </span>
-              </div>
-            </div>
-            <ChevronDown className="h-5 w-5 shrink-0 text-[#636366]" />
-          </button>
+      {/* Ultra Clean Trip Header */}
+      <section className="flex flex-wrap items-start justify-between gap-2 px-0.5">
+        <div className="min-w-0 flex-1">
+          <h1 className="text-[22px] font-bold leading-tight text-[#111111]">
+            {activeTrip.name}
+          </h1>
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-medium text-[#636366] tabular-nums">
+            <span className="inline-flex items-center gap-1">
+              <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+              {formatDateRange(activeTrip.startDate, activeTrip.endDate)}
+            </span>
+            <span>·</span>
+            <span className="inline-flex items-center gap-1">
+              <Users className="h-3.5 w-3.5" aria-hidden="true" />
+              {activeTrip.defaultDiners} personas
+            </span>
+          </div>
+        </div>
 
+        <div className="flex shrink-0 items-center gap-1">
           {!shoppingMode && (
             <button
               type="button"
-              onClick={() => setNewTripOpen(true)}
-              aria-label="Crear nuevo viaje"
-              className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full bg-[#0051D5] text-white active:bg-[#0040AD]"
+              onClick={onOpenAiPlanner}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-[#0051D5] hover:bg-[#0051D5]/8 active:bg-[#0051D5]/12 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
             >
-              <Plus className="h-5 w-5" />
+              <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Planear con texto</span>
             </button>
           )}
+
+          <button
+            type="button"
+            onClick={() => setTripDrawerOpen(true)}
+            aria-label="Opciones del viaje"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-black/[0.06] bg-white text-[#636366] hover:text-[#111111] active:bg-black/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-2"
+          >
+            <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
+          </button>
         </div>
       </section>
 
-      {/* Sticky horizontal day chips bar with smooth scroll */}
-      <div
-        className={`sticky z-20 -mx-3 border-b border-[#E5E5EA]/80 bg-[#F2F2F7]/90 px-3 py-1.5 backdrop-blur-md md:-mx-4 md:px-4 ${
-          shoppingMode ? 'top-[94px]' : 'top-[57px]'
-        }`}
-      >
+      {/* Sticky horizontal day chips bar with scroll-spy + aria-current */}
+      <div className="sticky top-12 z-20 -mx-3 border-b border-black/[0.06] bg-[#F5F5F7]/92 px-3 py-1.5 backdrop-blur-md md:-mx-5 md:px-5">
         <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
           {activeTrip.days.map((day) => {
             const active = activeDayChip === day.date;
@@ -400,11 +680,12 @@ export function ViajeTab({
               <button
                 key={day.date}
                 type="button"
+                aria-current={active ? 'true' : undefined}
                 onClick={() => scrollToSection(`day-${day.date}`, day.date)}
-                className={`min-h-[44px] shrink-0 rounded-full border px-3.5 text-xs font-semibold tabular-nums transition ${
+                className={`min-h-[44px] shrink-0 rounded-full border px-3.5 text-xs font-semibold tabular-nums transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-1 ${
                   active
                     ? 'border-[#0051D5] bg-[#0051D5] text-white'
-                    : 'border-[#E5E5EA] bg-white text-[#3A3A3C] active:bg-[#E5E5EA]'
+                    : 'border-black/[0.06] bg-white text-[#636366] hover:text-[#111111] active:bg-black/[0.05]'
                 }`}
               >
                 {formatDayChip(day.date)}
@@ -413,11 +694,12 @@ export function ViajeTab({
           })}
           <button
             type="button"
+            aria-current={activeDayChip === 'extras' ? 'true' : undefined}
             onClick={() => scrollToSection('trip-extras', 'extras')}
-            className={`min-h-[44px] shrink-0 rounded-full border px-3.5 text-xs font-semibold transition ${
+            className={`min-h-[44px] shrink-0 rounded-full border px-3.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-1 lg:hidden ${
               activeDayChip === 'extras'
                 ? 'border-[#0051D5] bg-[#0051D5] text-white'
-                : 'border-[#E5E5EA] bg-white text-[#3A3A3C] active:bg-[#E5E5EA]'
+                : 'border-black/[0.06] bg-white text-[#636366] hover:text-[#111111] active:bg-black/[0.05]'
             }`}
           >
             Extras
@@ -425,308 +707,228 @@ export function ViajeTab({
         </div>
       </div>
 
-      {/* Days list — Day heading OUTSIDE white card, scroll-margin-top clears sticky bars */}
-      <div className="space-y-5">
-        {activeTrip.days.map((day) => (
-          <section
-            key={day.date}
-            id={`day-${day.date}`}
-            className="scroll-mt-36"
-          >
-            <h2 className="mb-1.5 px-1 text-sm font-bold uppercase tracking-wide text-[#1C1C1E]">
-              {formatDayHeading(day.date)}
-            </h2>
+      {/* Main content: 1 column on mobile/tablet, 2 columns (Days + sticky Extras) on lg+ */}
+      <div className="space-y-6 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-6 lg:space-y-0">
+        {/* Days column */}
+        <div className="space-y-5">
+          {activeTrip.days.map((day) => (
+            <section
+              key={day.date}
+              id={`day-${day.date}`}
+              data-day-section={day.date}
+              className="scroll-mt-28"
+            >
+              <h2 className="mb-1.5 px-1 text-[13px] font-semibold uppercase tracking-wide text-[#636366]">
+                {formatDayHeading(day.date)}
+              </h2>
 
-            <div className="divide-y divide-[#E5E5EA] overflow-hidden rounded-2xl border border-[#E5E5EA] bg-white">
-              {(['almuerzo', 'cena'] as MealType[]).map((mealType) => {
-                const meal = day[mealType];
-                const isLunch = mealType === 'almuerzo';
-                const label = isLunch ? 'Almuerzo' : 'Cena';
-                const { badge, description } = splitMealTag(meal.tag);
+              <div className="overflow-hidden rounded-2xl border border-black/[0.05] bg-white">
+                {(['almuerzo', 'cena'] as MealType[]).map((mealType, mealIdx) => {
+                  const meal = day[mealType];
+                  const isLunch = mealType === 'almuerzo';
+                  const label = isLunch ? 'Almuerzo' : 'Cena';
+                  const { badge, description } = splitMealTag(meal.tag);
 
-                return (
-                  <div key={meal.id} className="px-3.5 py-3">
-                    {/* LINE 1: Icon + Almuerzo/Cena | iOS Switch + ⋯ button */}
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        {isLunch ? (
-                          <Sun
-                            className={`h-4 w-4 shrink-0 ${
-                              meal.enabled ? 'text-[#007AFF]' : 'text-[#AEAEB2]'
-                            }`}
-                          />
-                        ) : (
-                          <Moon
-                            className={`h-4 w-4 shrink-0 ${
-                              meal.enabled ? 'text-[#007AFF]' : 'text-[#AEAEB2]'
-                            }`}
-                          />
-                        )}
-                        <span
-                          className={`text-[16px] font-semibold ${
-                            meal.enabled ? 'text-[#1C1C1E]' : 'text-[#8E8E93]'
-                          }`}
-                        >
-                          {label}
-                        </span>
-                      </div>
-
-                      <div className="flex shrink-0 items-center gap-0.5">
-                        <button
-                          type="button"
-                          role="switch"
-                          aria-checked={meal.enabled}
-                          aria-label={`${meal.enabled ? 'Apagar' : 'Activar'} ${label} del ${formatDayHeading(day.date)}`}
-                          disabled={shoppingMode}
-                          onClick={() =>
-                            mutateMeal(
-                              day.date,
-                              mealType,
-                              (m) => ({ ...m, enabled: !m.enabled }),
-                              meal.enabled && meal.ingredients.length > 0
-                                ? `${label} apagado`
-                                : undefined
-                            )
-                          }
-                          className="inline-flex min-h-[44px] min-w-[52px] items-center justify-center disabled:opacity-50"
-                        >
-                          <span
-                            className={`flex h-[28px] w-[46px] items-center rounded-full p-0.5 transition-colors ${
-                              meal.enabled ? 'bg-[#34C759]' : 'bg-[#E5E5EA]'
-                            }`}
-                          >
-                            <span
-                              className={`h-6 w-6 rounded-full bg-white shadow-xs transition-transform ${
-                                meal.enabled ? 'translate-x-[18px]' : 'translate-x-0'
-                              }`}
-                            />
-                          </span>
-                        </button>
-
-                        {meal.enabled && !shoppingMode && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setMealMenuTarget({ dayDate: day.date, mealType })
-                            }
-                            aria-label={`Opciones de ${label} del ${formatDayHeading(day.date)}`}
-                            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#636366] hover:bg-[#F2F2F7] active:bg-[#E5E5EA]"
-                          >
-                            <MoreHorizontal className="h-5 w-5" />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-
-                    {meal.enabled && (
-                      <div className="mt-1">
-                        {/* LINE 2: Clean meal description (tap to edit) + 2p pill + optional tag badge */}
-                        <div className="flex items-center justify-between gap-2">
-                          <button
-                            type="button"
-                            disabled={shoppingMode}
-                            onClick={() =>
-                              setMealMenuTarget({ dayDate: day.date, mealType })
-                            }
-                            className="flex min-h-[44px] min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 py-1 text-left disabled:cursor-default"
-                          >
-                            {badge && (
-                              <span
-                                className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold ${
-                                  badge === 'Parrilla'
-                                    ? 'bg-[#FFF4E5] text-[#9A3412]'
-                                    : 'bg-[#E5E5EA] text-[#3A3A3C]'
-                                }`}
-                              >
-                                {badge}
-                              </span>
-                            )}
-                            {description ? (
-                              <span className="text-[14px] leading-snug text-[#636366]">
-                                {description}
-                              </span>
-                            ) : !badge ? (
-                              <span className="text-xs text-[#8E8E93]">
-                                Agregar descripción o etiqueta...
-                              </span>
-                            ) : null}
-                          </button>
-
-                          <button
-                            type="button"
-                            disabled={shoppingMode}
-                            onClick={() =>
-                              setMealMenuTarget({ dayDate: day.date, mealType })
-                            }
-                            aria-label={`Ajustar comensales (${meal.diners} personas)`}
-                            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-end disabled:opacity-70"
-                          >
-                            <span className="rounded-full bg-[#F2F2F7] px-2.5 py-1 text-xs font-semibold text-[#3A3A3C] tabular-nums">
-                              {meal.diners}p
-                            </span>
-                          </button>
-                        </div>
-
-                        {/* Compact, safe ingredient rows — ZERO direct X delete buttons */}
-                        {meal.ingredients.length > 0 ? (
-                          <AnimatedList className="mt-1.5 divide-y divide-[#E5E5EA] border-t border-[#E5E5EA]">
-                            {meal.ingredients.map((ing) => {
-                              const qty = formatEntryQuantity(ing.quantity, ing.unit);
-                              return (
-                                <li key={ing.id}>
-                                  <button
-                                    type="button"
-                                    disabled={shoppingMode}
-                                    onClick={() =>
-                                      setPickerTarget({
-                                        kind: 'meal',
-                                        dayDate: day.date,
-                                        mealType,
-                                        editing: ing,
-                                      })
-                                    }
-                                    className="flex min-h-[44px] w-full items-center justify-between gap-3 py-2.5 text-left active:bg-[#F2F2F7] disabled:cursor-default"
-                                  >
-                                    <div className="min-w-0 flex-1">
-                                      <div className="flex items-center gap-1.5">
-                                        <span className="truncate text-[15px] font-medium text-[#1C1C1E]">
-                                          {ing.name}
-                                        </span>
-                                        {ing.assignee !== 'Sin asignar' && (
-                                          <span className="shrink-0 rounded-md bg-[#E5E5EA] px-1.5 py-0.5 text-[10px] font-bold text-[#3A3A3C]">
-                                            {ing.assignee === 'Nicolás' ? 'N' : 'C'}
-                                          </span>
-                                        )}
-                                      </div>
-                                      {ing.note && (
-                                        <p className="mt-0.5 truncate text-xs text-[#636366]">
-                                          {ing.note}
-                                        </p>
-                                      )}
-                                    </div>
-
-                                    {qty && (
-                                      <span className="shrink-0 whitespace-nowrap text-xs font-semibold text-[#0051D5] tabular-nums">
-                                        {qty}
-                                      </span>
-                                    )}
-                                  </button>
-                                </li>
-                              );
-                            })}
-                          </AnimatedList>
-                        ) : (
-                          <p className="mt-1 border-t border-[#E5E5EA] py-2.5 text-xs text-[#8E8E93]">
-                            Sin ingredientes adicionales.
-                          </p>
-                        )}
-
-                        {/* Single clean footer link: + Ingrediente in #0051D5 */}
-                        {!shoppingMode && (
-                          <div className="border-t border-[#E5E5EA] pt-1">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setPickerTarget({
-                                  kind: 'meal',
-                                  dayDate: day.date,
-                                  mealType,
-                                })
-                              }
-                              className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-[#0051D5] active:opacity-70"
-                            >
-                              <Plus className="h-4 w-4" />
-                              Ingrediente
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-        ))}
-      </div>
-
-      {/* Fixed Extras del viaje block — heading outside white card, zero row X buttons */}
-      <section id="trip-extras" className="scroll-mt-36">
-        <div className="mb-1.5 flex items-center justify-between px-1">
-          <h2 className="flex items-center gap-1.5 text-sm font-bold uppercase tracking-wide text-[#1C1C1E]">
-            <Sparkles className="h-4 w-4 text-[#007AFF]" />
-            Extras del viaje
-          </h2>
-          <span className="text-xs font-semibold text-[#636366] tabular-nums">
-            {activeTrip.extras.length}
-          </span>
-        </div>
-
-        <div className="overflow-hidden rounded-2xl border border-[#E5E5EA] bg-white px-3.5 py-1">
-          {activeTrip.extras.length > 0 ? (
-            <AnimatedList className="divide-y divide-[#E5E5EA]">
-              {activeTrip.extras.map((extra) => {
-                const qty = formatEntryQuantity(extra.quantity, extra.unit);
-                return (
-                  <li key={extra.id}>
-                    <button
-                      type="button"
-                      disabled={shoppingMode}
-                      onClick={() =>
-                        setPickerTarget({ kind: 'extra', editing: extra })
-                      }
-                      className="flex min-h-[46px] w-full items-center justify-between gap-3 py-2.5 text-left active:bg-[#F2F2F7] disabled:cursor-default"
+                  return (
+                    <div
+                      key={meal.id}
+                      className={`px-4 py-3 ${
+                        mealIdx > 0 ? 'border-t border-black/[0.06]' : ''
+                      } ${meal.enabled ? '' : 'opacity-60'}`}
                     >
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5">
-                          <span className="truncate text-[15px] font-medium text-[#1C1C1E]">
-                            {extra.name}
+                      {/* LINE 1: ALMUERZO / CENA + active tag | switch + ⋯ */}
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5">
+                          <span className="text-xs font-semibold uppercase tracking-wider text-[#636366]">
+                            {label}
                           </span>
-                          {extra.assignee !== 'Sin asignar' && (
-                            <span className="shrink-0 rounded-md bg-[#E5E5EA] px-1.5 py-0.5 text-[10px] font-bold text-[#3A3A3C]">
-                              {extra.assignee === 'Nicolás' ? 'N' : 'C'}
+                          {meal.enabled && badge && (
+                            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-[#636366]">
+                              {badge === 'Parrilla' && (
+                                <span
+                                  className="h-1.5 w-1.5 rounded-full bg-[#D97706]"
+                                  aria-hidden="true"
+                                />
+                              )}
+                              {badge}
                             </span>
                           )}
                         </div>
-                        {extra.note && (
-                          <p className="mt-0.5 truncate text-xs text-[#636366]">
-                            {extra.note}
-                          </p>
-                        )}
+
+                        <div className="flex shrink-0 items-center gap-0.5">
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={meal.enabled}
+                            aria-label={`${meal.enabled ? 'Apagar' : 'Activar'} ${label} del ${formatDayHeading(day.date)}`}
+                            disabled={shoppingMode}
+                            onClick={() =>
+                              mutateMeal(
+                                day.date,
+                                mealType,
+                                (m) => ({ ...m, enabled: !m.enabled }),
+                                meal.enabled && meal.ingredients.length > 0
+                                  ? `${label} apagado`
+                                  : undefined
+                              )
+                            }
+                            className="inline-flex min-h-[44px] min-w-[50px] items-center justify-center rounded-xl disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+                          >
+                            <span
+                              className={`flex h-[26px] w-[44px] items-center rounded-full p-0.5 transition-colors ${
+                                meal.enabled ? 'bg-[#0051D5]' : 'bg-black/15'
+                              }`}
+                            >
+                              <span
+                                className={`h-[22px] w-[22px] rounded-full bg-white shadow-xs transition-transform ${
+                                  meal.enabled ? 'translate-x-[18px]' : 'translate-x-0'
+                                }`}
+                              />
+                            </span>
+                          </button>
+
+                          {meal.enabled && !shoppingMode && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setMealMenuTarget({ dayDate: day.date, mealType })
+                              }
+                              aria-label={`Opciones de ${label} del ${formatDayHeading(day.date)}`}
+                              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[#636366] hover:bg-black/[0.04] active:bg-black/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+                            >
+                              <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
+                            </button>
+                          )}
+                        </div>
                       </div>
 
-                      {qty && (
-                        <span className="shrink-0 whitespace-nowrap text-xs font-semibold text-[#0051D5] tabular-nums">
-                          {qty}
-                        </span>
+                      {meal.enabled && (
+                        <div>
+                          {/* LINE 2: Dish title (plain non-editable text) + discreet 2p hit area */}
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="min-w-0 flex-1 text-[16px] font-semibold leading-snug text-[#111111]">
+                              {description || (badge ? badge : 'Sin plato definido')}
+                            </p>
+
+                            <button
+                              type="button"
+                              disabled={shoppingMode}
+                              onClick={() =>
+                                setMealMenuTarget({ dayDate: day.date, mealType })
+                              }
+                              aria-label={`Ajustar comensales (${meal.diners} personas)`}
+                              className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-end rounded-xl text-xs font-semibold text-[#636366] hover:text-[#111111] disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+                            >
+                              <span className="rounded-md bg-[#F5F5F7] px-2 py-1 tabular-nums">
+                                {meal.diners}p
+                              </span>
+                            </button>
+                          </div>
+
+                          {/* Flat ingredient rows — ZERO X buttons, plain right quantity, line-clamp-2 note */}
+                          {meal.ingredients.length > 0 && (
+                            <AnimatedList className="mt-1 border-t border-black/[0.06]">
+                              {meal.ingredients.map((ing, idx) => {
+                                const qty = formatEntryQuantity(ing.quantity, ing.unit);
+                                return (
+                                  <li
+                                    key={ing.id}
+                                    className={
+                                      idx > 0 ? 'border-t border-black/[0.06]' : ''
+                                    }
+                                  >
+                                    <button
+                                      type="button"
+                                      disabled={shoppingMode}
+                                      onClick={() =>
+                                        setPickerTarget({
+                                          kind: 'meal',
+                                          dayDate: day.date,
+                                          mealType,
+                                          editing: ing,
+                                        })
+                                      }
+                                      className="flex min-h-[44px] w-full items-center justify-between gap-3 py-2.5 text-left active:bg-black/[0.03] disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0051D5]"
+                                    >
+                                      <div className="min-w-0 flex-1">
+                                        <div className="flex items-baseline gap-1.5">
+                                          <span className="text-[15px] font-medium text-[#111111]">
+                                            {ing.name}
+                                          </span>
+                                          {ing.assignee !== 'Sin asignar' && (
+                                            <span className="shrink-0 text-[11px] font-semibold uppercase text-[#636366]">
+                                              · {ing.assignee === 'Nicolás' ? 'N' : 'C'}
+                                            </span>
+                                          )}
+                                        </div>
+                                        {ing.note && (
+                                          <p className="mt-0.5 line-clamp-2 text-xs text-[#636366]">
+                                            {ing.note}
+                                          </p>
+                                        )}
+                                      </div>
+
+                                      {qty && (
+                                        <span className="shrink-0 whitespace-nowrap text-[14px] font-medium text-[#636366] tabular-nums">
+                                          {qty}
+                                        </span>
+                                      )}
+                                    </button>
+                                  </li>
+                                );
+                              })}
+                            </AnimatedList>
+                          )}
+
+                          {/* Meal Footer: + Plato (1-tap) and + Ingrediente */}
+                          {!shoppingMode && (
+                            <div className="mt-1 flex items-center gap-5 border-t border-black/[0.06] pt-1">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setPresetQuery('');
+                                  setPresetDishTarget({
+                                    dayDate: day.date,
+                                    mealType,
+                                  });
+                                }}
+                                className="inline-flex min-h-[44px] items-center gap-1 text-sm font-semibold text-[#0051D5] active:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+                              >
+                                <Plus className="h-4 w-4" aria-hidden="true" />
+                                Plato
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setPickerTarget({
+                                    kind: 'meal',
+                                    dayDate: day.date,
+                                    mealType,
+                                  })
+                                }
+                                className="inline-flex min-h-[44px] items-center gap-1 text-sm font-semibold text-[#0051D5] active:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+                              >
+                                <Plus className="h-4 w-4" aria-hidden="true" />
+                                Ingrediente
+                              </button>
+                            </div>
+                          )}
+                        </div>
                       )}
-                    </button>
-                  </li>
-                );
-              })}
-            </AnimatedList>
-          ) : (
-            <p className="py-3 text-xs text-[#636366]">
-              Desayunos, bebidas, hielo, chimichurri, carbón o piqueos.
-            </p>
-          )}
-
-          {!shoppingMode && (
-            <div className="border-t border-[#E5E5EA] py-1">
-              <button
-                type="button"
-                onClick={() => setPickerTarget({ kind: 'extra' })}
-                className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-[#0051D5] active:opacity-70"
-              >
-                <Plus className="h-4 w-4" />
-                Agregar extra
-              </button>
-            </div>
-          )}
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
         </div>
-      </section>
 
-      {/* Meal Options Bottom Sheet (⋯): Diners, Tags, Description, Combos */}
+        {/* Extras del viaje column (below days on mobile, sticky sidebar on lg+) */}
+        {extrasSection}
+      </div>
+
+      {/* Meal Options Bottom Sheet (⋯): Edit Title (<textarea rows={2}>), Diners, Tags, Save Dish, Clear Slot */}
       <BottomSheet
         open={mealMenuTarget !== null && activeMenuMeal !== null}
         title={
@@ -738,9 +940,38 @@ export function ViajeTab({
       >
         {mealMenuTarget && activeMenuMeal && (
           <div className="space-y-4">
+            {/* Editable Meal Title (<textarea rows={2}>) */}
+            <div>
+              <label
+                htmlFor="meal-desc-textarea"
+                className="block text-xs font-semibold uppercase tracking-wide text-[#636366]"
+              >
+                Editar título del plato
+              </label>
+              <textarea
+                id="meal-desc-textarea"
+                rows={2}
+                maxLength={120}
+                placeholder="Ej. Pollo a la plancha, papas doradas y ensalada"
+                value={activeMenuParsedTag.description}
+                onChange={(e) => {
+                  const nextDesc = e.target.value;
+                  mutateMeal(
+                    mealMenuTarget.dayDate,
+                    mealMenuTarget.mealType,
+                    (m) => ({
+                      ...m,
+                      tag: composeMealTag(splitMealTag(m.tag).badge, nextDesc),
+                    })
+                  );
+                }}
+                className="mt-1.5 w-full resize-none rounded-xl border border-black/10 bg-white px-3.5 py-2.5 text-base text-[#111111] placeholder:text-[#636366] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+              />
+            </div>
+
             {/* Diners adjustment */}
-            <div className="flex items-center justify-between rounded-2xl border border-[#E5E5EA] bg-[#F2F2F7] px-4 py-2.5">
-              <span className="text-sm font-semibold text-[#1C1C1E]">
+            <div className="flex items-center justify-between rounded-2xl bg-[#F5F5F7] px-4 py-2">
+              <span className="text-sm font-semibold text-[#111111]">
                 Comensales
               </span>
               <div className="flex items-center gap-2">
@@ -755,11 +986,11 @@ export function ViajeTab({
                     )
                   }
                   aria-label="Reducir comensales"
-                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[#E5E5EA] bg-white text-[#1C1C1E] disabled:opacity-35"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-black/[0.06] bg-white text-[#111111] disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
                 >
-                  <Minus className="h-4 w-4" />
+                  <Minus className="h-4 w-4" aria-hidden="true" />
                 </button>
-                <span className="min-w-[40px] text-center text-base font-bold text-[#1C1C1E] tabular-nums">
+                <span className="min-w-[36px] text-center text-base font-bold text-[#111111] tabular-nums">
                   {activeMenuMeal.diners}
                 </span>
                 <button
@@ -772,17 +1003,17 @@ export function ViajeTab({
                     )
                   }
                   aria-label="Aumentar comensales"
-                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[#E5E5EA] bg-white text-[#1C1C1E]"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-black/[0.06] bg-white text-[#111111] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
                 >
-                  <Plus className="h-4 w-4" />
+                  <Plus className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
             </div>
 
-            {/* Quick Tag Badges */}
+            {/* Quick Tags */}
             <div>
-              <span className="block text-xs font-bold uppercase tracking-wide text-[#636366]">
-                Etiqueta rápida
+              <span className="block text-xs font-semibold uppercase tracking-wide text-[#636366]">
+                Etiqueta
               </span>
               <div className="mt-2 grid grid-cols-3 gap-2">
                 {QUICK_MEAL_TAGS.map((quickTag) => {
@@ -791,6 +1022,7 @@ export function ViajeTab({
                     <button
                       key={quickTag}
                       type="button"
+                      aria-pressed={active}
                       onClick={() => {
                         const nextBadge = active ? null : quickTag;
                         mutateMeal(
@@ -805,14 +1037,18 @@ export function ViajeTab({
                           })
                         );
                       }}
-                      className={`min-h-[44px] rounded-xl border px-2 text-xs font-semibold transition ${
+                      className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border px-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] ${
                         active
-                          ? quickTag === 'Parrilla'
-                            ? 'border-[#FDBA74] bg-[#FFF4E5] text-[#9A3412]'
-                            : 'border-[#0051D5] bg-[#0051D5] text-white'
-                          : 'border-[#E5E5EA] bg-white text-[#3A3A3C]'
+                          ? 'border-[#0051D5] bg-[#0051D5] text-white'
+                          : 'border-black/[0.08] bg-white text-[#111111]'
                       }`}
                     >
+                      {quickTag === 'Parrilla' && !active && (
+                        <span
+                          className="h-1.5 w-1.5 rounded-full bg-[#D97706]"
+                          aria-hidden="true"
+                        />
+                      )}
                       {quickTag}
                     </button>
                   );
@@ -820,50 +1056,8 @@ export function ViajeTab({
               </div>
             </div>
 
-            {/* Editable Meal Title / Description */}
-            <div>
-              <label
-                htmlFor="meal-desc-input"
-                className="block text-xs font-bold uppercase tracking-wide text-[#636366]"
-              >
-                Plato o nota del turno
-              </label>
-              <input
-                id="meal-desc-input"
-                type="text"
-                maxLength={100}
-                placeholder="Ej. Pollo a la plancha, papas y ensalada..."
-                value={activeMenuParsedTag.description}
-                onChange={(e) => {
-                  const nextDesc = e.target.value;
-                  mutateMeal(
-                    mealMenuTarget.dayDate,
-                    mealMenuTarget.mealType,
-                    (m) => ({
-                      ...m,
-                      tag: composeMealTag(splitMealTag(m.tag).badge, nextDesc),
-                    })
-                  );
-                }}
-                className="mt-1.5 min-h-[48px] w-full rounded-xl border border-[#D1D1D6] bg-white px-3.5 text-base text-[#1C1C1E] focus:border-[#007AFF] focus:outline-none"
-              />
-            </div>
-
-            {/* Combos Actions */}
-            <div className="space-y-2 border-t border-[#E5E5EA] pt-4">
-              <button
-                type="button"
-                onClick={() => {
-                  const target = mealMenuTarget;
-                  setMealMenuTarget(null);
-                  setComboApplyTarget(target);
-                }}
-                className="flex min-h-[48px] w-full items-center gap-3 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] px-4 text-sm font-semibold text-[#1C1C1E] active:bg-[#E5E5EA]"
-              >
-                <Layers className="h-5 w-5 text-[#0051D5]" />
-                Usar combo guardado
-              </button>
-
+            {/* Secondary slot actions */}
+            <div className="space-y-2 border-t border-black/[0.06] pt-4">
               {activeMenuMeal.ingredients.length > 0 && (
                 <button
                   type="button"
@@ -872,23 +1066,123 @@ export function ViajeTab({
                     const suggested =
                       activeMenuParsedTag.description ||
                       activeMenuParsedTag.badge ||
-                      'Combo favorito';
+                      'Plato favorito';
                     setMealMenuTarget(null);
                     setSaveComboTarget({
                       items: itemsToSave,
                       suggestedName: suggested,
+                      tag: activeMenuParsedTag.badge ?? undefined,
+                      baseDiners: activeMenuMeal.diners,
                     });
                     setComboNameInput(suggested);
                   }}
-                  className="flex min-h-[48px] w-full items-center gap-3 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] px-4 text-sm font-semibold text-[#1C1C1E] active:bg-[#E5E5EA]"
+                  className="flex min-h-[48px] w-full items-center gap-3 rounded-xl bg-[#F5F5F7] px-4 text-sm font-semibold text-[#111111] active:bg-black/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
                 >
-                  <BookmarkPlus className="h-5 w-5 text-[#0051D5]" />
-                  Guardar como combo
+                  <BookmarkPlus className="h-4 w-4 text-[#0051D5]" aria-hidden="true" />
+                  Guardar como plato frecuente
+                </button>
+              )}
+
+              {(activeMenuMeal.ingredients.length > 0 || activeMenuMeal.tag) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = mealMenuTarget;
+                    setMealMenuTarget(null);
+                    mutateMeal(
+                      target.dayDate,
+                      target.mealType,
+                      (m) => ({
+                        ...m,
+                        tag: '',
+                        ingredients: [],
+                      }),
+                      'Turno vaciado'
+                    );
+                  }}
+                  className="flex min-h-[48px] w-full items-center gap-3 rounded-xl bg-red-50 px-4 text-sm font-semibold text-red-700 active:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
+                >
+                  <Eraser className="h-4 w-4" aria-hidden="true" />
+                  Vaciar turno
                 </button>
               )}
             </div>
           </div>
         )}
+      </BottomSheet>
+
+      {/* 1-Tap Preset Dish Selector (+ Plato) with fuse.js search */}
+      <BottomSheet
+        open={presetDishTarget !== null}
+        title="Elegir plato frecuente"
+        subtitle={
+          presetDishTarget
+            ? `Se ajusta automáticamente a ${
+                activeTrip.days.find((d) => d.date === presetDishTarget.dayDate)?.[
+                  presetDishTarget.mealType
+                ]?.diners ?? activeTrip.defaultDiners
+              } personas`
+            : undefined
+        }
+        onClose={() => {
+          setPresetDishTarget(null);
+          setPresetQuery('');
+        }}
+      >
+        <div className="space-y-3">
+          <div className="relative">
+            <Search
+              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#636366]"
+              aria-hidden="true"
+            />
+            <input
+              type="text"
+              value={presetQuery}
+              onChange={(e) => setPresetQuery(e.target.value)}
+              placeholder="Buscar plato..."
+              aria-label="Buscar plato frecuente"
+              className="min-h-[46px] w-full rounded-xl border border-black/10 bg-white pl-10 pr-3.5 text-base text-[#111111] placeholder:text-[#636366] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+            />
+          </div>
+
+          {filteredPresetCombos.length === 0 ? (
+            <p className="py-6 text-center text-sm text-[#636366]">
+              No hay platos frecuentes que coincidan.
+            </p>
+          ) : (
+            <ul className="divide-y divide-black/[0.06] overflow-hidden rounded-2xl border border-black/[0.06] bg-white">
+              {filteredPresetCombos.map((combo) => (
+                <li key={combo.id}>
+                  <button
+                    type="button"
+                    onClick={() => handleApplyPresetDish(combo)}
+                    className="flex min-h-[52px] w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left hover:bg-[#F5F5F7] active:bg-black/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0051D5]"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[15px] font-medium leading-snug text-[#111111]">
+                        {combo.name}
+                      </p>
+                      {combo.tag && (
+                        <span className="mt-0.5 inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-[#636366]">
+                          {combo.tag === 'Parrilla' && (
+                            <span
+                              className="h-1.5 w-1.5 rounded-full bg-[#D97706]"
+                              aria-hidden="true"
+                            />
+                          )}
+                          {combo.tag}
+                        </span>
+                      )}
+                    </div>
+                    <span className="shrink-0 text-xs font-semibold text-[#636366] tabular-nums">
+                      {combo.items.length} ing.
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </BottomSheet>
 
       {/* Ingredient Picker Modal (1-box + multiline WhatsApp paste + safe delete on edit) */}
@@ -909,10 +1203,10 @@ export function ViajeTab({
         onClose={() => setPickerTarget(null)}
       />
 
-      {/* Trip Selector / Manager Sheet */}
+      {/* Trip Selector / Manager Sheet (⋯) */}
       <BottomSheet
         open={tripDrawerOpen}
-        title="Mis viajes"
+        title="Viajes"
         onClose={() => setTripDrawerOpen(false)}
       >
         <div className="space-y-2">
@@ -927,14 +1221,14 @@ export function ViajeTab({
                   setActiveDayChip(trip.days[0]?.date ?? '');
                   setTripDrawerOpen(false);
                 }}
-                className={`flex min-h-[56px] w-full items-center justify-between rounded-2xl border px-4 py-3 text-left ${
+                className={`flex min-h-[54px] w-full items-center justify-between rounded-2xl border px-4 py-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] ${
                   isActive
-                    ? 'border-[#007AFF] bg-[#007AFF]/8'
-                    : 'border-[#E5E5EA] bg-white active:bg-[#F2F2F7]'
+                    ? 'border-[#0051D5]/30 bg-[#0051D5]/8'
+                    : 'border-black/[0.06] bg-white active:bg-[#F5F5F7]'
                 }`}
               >
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-bold text-[#1C1C1E]">
+                  <p className="truncate text-sm font-semibold text-[#111111]">
                     {trip.name}
                   </p>
                   <p className="text-xs text-[#636366] tabular-nums">
@@ -943,7 +1237,7 @@ export function ViajeTab({
                   </p>
                 </div>
                 {isActive && (
-                  <span className="shrink-0 rounded-full bg-[#0051D5] px-2.5 py-1 text-[11px] font-bold text-white">
+                  <span className="shrink-0 rounded-full bg-[#0051D5] px-2.5 py-0.5 text-[11px] font-semibold text-white">
                     Activo
                   </span>
                 )}
@@ -953,16 +1247,25 @@ export function ViajeTab({
         </div>
 
         {!shoppingMode && (
-          <div className="mt-5 grid grid-cols-1 gap-2 border-t border-[#E5E5EA] pt-4">
+          <div className="mt-5 grid grid-cols-1 gap-2 border-t border-black/[0.06] pt-4">
+            <button
+              type="button"
+              onClick={openEditTripSheet}
+              className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#F5F5F7] px-4 text-sm font-semibold text-[#111111] active:bg-black/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+            >
+              <Pencil className="h-4 w-4 text-[#0051D5]" aria-hidden="true" />
+              Editar viaje actual
+            </button>
+
             <button
               type="button"
               onClick={() => {
                 setTripDrawerOpen(false);
                 setNewTripOpen(true);
               }}
-              className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#0051D5] px-4 text-sm font-semibold text-white"
+              className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#0051D5] px-4 text-sm font-semibold text-white active:bg-[#0040AD] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-2"
             >
-              <Plus className="h-4 w-4" />
+              <Plus className="h-4 w-4" aria-hidden="true" />
               Nuevo viaje
             </button>
 
@@ -972,9 +1275,9 @@ export function ViajeTab({
                 onDuplicateTrip(activeTrip);
                 setTripDrawerOpen(false);
               }}
-              className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] px-4 text-sm font-semibold text-[#1C1C1E] active:bg-[#E5E5EA]"
+              className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#F5F5F7] px-4 text-sm font-semibold text-[#111111] active:bg-black/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
             >
-              <Copy className="h-4 w-4" />
+              <Copy className="h-4 w-4 text-[#636366]" aria-hidden="true" />
               Duplicar viaje (sin tachados)
             </button>
 
@@ -985,9 +1288,9 @@ export function ViajeTab({
                 setTripDrawerOpen(false);
                 setDeleteConfirmOpen(true);
               }}
-              className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 text-sm font-semibold text-red-700 disabled:opacity-40"
+              className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-red-50 px-4 text-sm font-semibold text-red-700 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
             >
-              <Trash2 className="h-4 w-4" />
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
               {trips.length <= 1
                 ? 'Crea otro viaje para poder eliminar este'
                 : `Eliminar "${activeTrip.name}"`}
@@ -996,17 +1299,129 @@ export function ViajeTab({
         )}
       </BottomSheet>
 
+      {/* Edit Existing Trip Sheet */}
+      <BottomSheet
+        open={editTripOpen}
+        title="Editar viaje"
+        subtitle="Mantiene tus comidas existentes al mover o sumar días"
+        onClose={() => setEditTripOpen(false)}
+        footer={
+          <button
+            type="submit"
+            form="edit-trip-form"
+            className="flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[#0051D5] text-sm font-semibold text-white active:bg-[#0040AD] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-2"
+          >
+            Guardar cambios
+          </button>
+        }
+      >
+        <form id="edit-trip-form" onSubmit={handleSaveEditTrip} className="space-y-4">
+          <div>
+            <label
+              htmlFor="edit-trip-name-input"
+              className="block text-sm font-semibold text-[#111111]"
+            >
+              Nombre del viaje
+            </label>
+            <input
+              id="edit-trip-name-input"
+              type="text"
+              required
+              value={editTripName}
+              onChange={(e) => setEditTripName(e.target.value)}
+              className="mt-1.5 min-h-[48px] w-full rounded-xl border border-black/10 bg-white px-3.5 text-base text-[#111111] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label
+                htmlFor="edit-trip-start-input"
+                className="block text-sm font-semibold text-[#111111]"
+              >
+                Inicio
+              </label>
+              <input
+                id="edit-trip-start-input"
+                type="date"
+                required
+                value={editTripStart}
+                onChange={(e) => {
+                  const nextStart = e.target.value;
+                  setEditTripStart(nextStart);
+                  if (nextStart > editTripEnd) setEditTripEnd(nextStart);
+                }}
+                className="mt-1.5 min-h-[48px] w-full rounded-xl border border-black/10 bg-white px-2.5 text-base text-[#111111] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="edit-trip-end-input"
+                className="block text-sm font-semibold text-[#111111]"
+              >
+                Fin
+              </label>
+              <input
+                id="edit-trip-end-input"
+                type="date"
+                required
+                min={editTripStart}
+                value={editTripEnd}
+                onChange={(e) => setEditTripEnd(e.target.value)}
+                className="mt-1.5 min-h-[48px] w-full rounded-xl border border-black/10 bg-white px-2.5 text-base text-[#111111] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+              />
+            </div>
+          </div>
+
+          <div>
+            <span className="block text-sm font-semibold text-[#111111]">
+              Comensales por defecto
+            </span>
+            <div className="mt-1.5 inline-flex items-center rounded-xl border border-black/[0.08] bg-[#F5F5F7]">
+              <button
+                type="button"
+                onClick={() => setEditTripDiners((d) => Math.max(1, d - 1))}
+                aria-label="Restar comensal"
+                className="inline-flex min-h-[46px] min-w-[46px] items-center justify-center rounded-l-xl text-[#111111] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+              >
+                <Minus className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <span className="min-w-[44px] text-center text-base font-bold text-[#111111] tabular-nums">
+                {editTripDiners}
+              </span>
+              <button
+                type="button"
+                onClick={() => setEditTripDiners((d) => Math.min(30, d + 1))}
+                aria-label="Sumar comensal"
+                className="inline-flex min-h-[46px] min-w-[46px] items-center justify-center rounded-r-xl text-[#111111] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        </form>
+      </BottomSheet>
+
       {/* New Trip Sheet */}
       <BottomSheet
         open={newTripOpen}
         title="Nuevo viaje"
         onClose={() => setNewTripOpen(false)}
+        footer={
+          <button
+            type="submit"
+            form="new-trip-form"
+            className="flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[#0051D5] text-sm font-semibold text-white active:bg-[#0040AD] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-2"
+          >
+            Crear viaje
+          </button>
+        }
       >
-        <form onSubmit={handleCreateNewTrip} className="space-y-4">
+        <form id="new-trip-form" onSubmit={handleCreateNewTrip} className="space-y-4">
           <div>
             <label
               htmlFor="trip-name-input"
-              className="block text-sm font-semibold text-[#1C1C1E]"
+              className="block text-sm font-semibold text-[#111111]"
             >
               Nombre del viaje
             </label>
@@ -1017,7 +1432,7 @@ export function ViajeTab({
               placeholder="Ej. Finde largo enero"
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
-              className="mt-1.5 min-h-[48px] w-full rounded-xl border border-[#D1D1D6] bg-white px-3.5 text-base text-[#1C1C1E] focus:border-[#007AFF] focus:outline-none"
+              className="mt-1.5 min-h-[48px] w-full rounded-xl border border-black/10 bg-white px-3.5 text-base text-[#111111] placeholder:text-[#636366] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
             />
           </div>
 
@@ -1025,7 +1440,7 @@ export function ViajeTab({
             <div>
               <label
                 htmlFor="trip-start-input"
-                className="block text-sm font-semibold text-[#1C1C1E]"
+                className="block text-sm font-semibold text-[#111111]"
               >
                 Inicio
               </label>
@@ -1038,13 +1453,13 @@ export function ViajeTab({
                   setNewStart(e.target.value);
                   if (e.target.value > newEnd) setNewEnd(e.target.value);
                 }}
-                className="mt-1.5 min-h-[48px] w-full rounded-xl border border-[#D1D1D6] bg-white px-2.5 text-base text-[#1C1C1E]"
+                className="mt-1.5 min-h-[48px] w-full rounded-xl border border-black/10 bg-white px-2.5 text-base text-[#111111] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
               />
             </div>
             <div>
               <label
                 htmlFor="trip-end-input"
-                className="block text-sm font-semibold text-[#1C1C1E]"
+                className="block text-sm font-semibold text-[#111111]"
               >
                 Fin
               </label>
@@ -1055,116 +1470,83 @@ export function ViajeTab({
                 min={newStart}
                 value={newEnd}
                 onChange={(e) => setNewEnd(e.target.value)}
-                className="mt-1.5 min-h-[48px] w-full rounded-xl border border-[#D1D1D6] bg-white px-2.5 text-base text-[#1C1C1E]"
+                className="mt-1.5 min-h-[48px] w-full rounded-xl border border-black/10 bg-white px-2.5 text-base text-[#111111] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
               />
             </div>
           </div>
 
           <div>
-            <span className="block text-sm font-semibold text-[#1C1C1E]">
+            <span className="block text-sm font-semibold text-[#111111]">
               Comensales por defecto
             </span>
-            <div className="mt-1.5 inline-flex items-center rounded-xl border border-[#E5E5EA] bg-[#F2F2F7]">
+            <div className="mt-1.5 inline-flex items-center rounded-xl border border-black/[0.08] bg-[#F5F5F7]">
               <button
                 type="button"
                 onClick={() => setNewDiners((d) => Math.max(1, d - 1))}
                 aria-label="Restar comensal"
-                className="inline-flex min-h-[48px] min-w-[48px] items-center justify-center text-[#1C1C1E]"
+                className="inline-flex min-h-[46px] min-w-[46px] items-center justify-center rounded-l-xl text-[#111111] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
               >
-                <Minus className="h-4 w-4" />
+                <Minus className="h-4 w-4" aria-hidden="true" />
               </button>
-              <span className="min-w-[48px] text-center text-base font-bold text-[#1C1C1E] tabular-nums">
+              <span className="min-w-[44px] text-center text-base font-bold text-[#111111] tabular-nums">
                 {newDiners}
               </span>
               <button
                 type="button"
                 onClick={() => setNewDiners((d) => Math.min(30, d + 1))}
                 aria-label="Sumar comensal"
-                className="inline-flex min-h-[48px] min-w-[48px] items-center justify-center text-[#1C1C1E]"
+                className="inline-flex min-h-[46px] min-w-[46px] items-center justify-center rounded-r-xl text-[#111111] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
               >
-                <Plus className="h-4 w-4" />
+                <Plus className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
           </div>
-
-          <button
-            type="submit"
-            className="flex min-h-[50px] w-full items-center justify-center rounded-2xl bg-[#0051D5] text-base font-semibold text-white active:bg-[#0040AD]"
-          >
-            Crear viaje
-          </button>
         </form>
       </BottomSheet>
 
-      {/* Apply Combo Sheet */}
-      <BottomSheet
-        open={comboApplyTarget !== null}
-        title="Usar combo frecuente"
-        onClose={() => setComboApplyTarget(null)}
-      >
-        {combos.length === 0 ? (
-          <p className="text-sm text-[#636366]">
-            Aún no tienes combos guardados. Puedes crear uno desde cualquier comida o en la pestaña Base.
-          </p>
-        ) : (
-          <div className="space-y-2.5">
-            {combos.map((combo) => (
-              <button
-                key={combo.id}
-                type="button"
-                onClick={() => handleApplyCombo(combo)}
-                className="w-full rounded-2xl border border-[#E5E5EA] bg-[#F2F2F7] p-3.5 text-left active:bg-[#E5E5EA]"
-              >
-                <p className="text-sm font-bold text-[#1C1C1E]">{combo.name}</p>
-                <p className="mt-1 text-xs leading-relaxed text-[#636366] tabular-nums">
-                  {combo.items
-                    .map((i) => {
-                      const q = formatEntryQuantity(i.quantity, i.unit);
-                      return q ? `${i.name} (${q})` : i.name;
-                    })
-                    .join(' · ')}
-                </p>
-              </button>
-            ))}
-          </div>
-        )}
-      </BottomSheet>
-
-      {/* Save As Combo Sheet */}
+      {/* Save As Frequent Dish Sheet */}
       <BottomSheet
         open={saveComboTarget !== null}
-        title="Guardar como combo"
+        title="Guardar como plato frecuente"
         onClose={() => setSaveComboTarget(null)}
+        footer={
+          saveComboTarget ? (
+            <button
+              type="submit"
+              form="save-combo-form"
+              className="flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[#0051D5] text-sm font-semibold text-white active:bg-[#0040AD] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-2"
+            >
+              Guardar plato
+            </button>
+          ) : undefined
+        }
       >
         {saveComboTarget && (
-          <form onSubmit={handleCreateComboSubmit} className="space-y-4">
+          <form
+            id="save-combo-form"
+            onSubmit={handleCreateComboSubmit}
+            className="space-y-4"
+          >
             <div>
               <label
                 htmlFor="combo-name-input"
-                className="block text-sm font-semibold text-[#1C1C1E]"
+                className="block text-sm font-semibold text-[#111111]"
               >
-                Nombre del combo
+                Nombre del plato
               </label>
               <input
                 id="combo-name-input"
                 type="text"
                 required
-                autoFocus
                 placeholder={saveComboTarget.suggestedName}
                 value={comboNameInput}
                 onChange={(e) => setComboNameInput(e.target.value)}
-                className="mt-1.5 min-h-[48px] w-full rounded-xl border border-[#D1D1D6] bg-white px-3.5 text-base text-[#1C1C1E]"
+                className="mt-1.5 min-h-[48px] w-full rounded-xl border border-black/10 bg-white px-3.5 text-base text-[#111111] placeholder:text-[#636366] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
               />
             </div>
             <p className="text-xs text-[#636366]">
-              Guardará {saveComboTarget.items.length} ingredientes para insertarlos en 1 toque.
+              Guardará {saveComboTarget.items.length} ingredientes (base {saveComboTarget.baseDiners}p) para insertarlo en 1 toque.
             </p>
-            <button
-              type="submit"
-              className="flex min-h-[50px] w-full items-center justify-center rounded-2xl bg-[#0051D5] text-base font-semibold text-white"
-            >
-              Guardar combo
-            </button>
           </form>
         )}
       </BottomSheet>

@@ -24,6 +24,7 @@ import {
 import {
   formatShoppingListForWhatsApp,
   resolveAisleOrder,
+  resolveConsolidatedUnit,
 } from '../utils/shoppingAggregator';
 import { AisleOrderSheet } from './AisleOrderSheet';
 import { AnimatedList } from './AnimatedList';
@@ -102,6 +103,27 @@ export function ComprasTab({
     [aisleOrder]
   );
 
+  // Per-filter chip counts for quick orientation
+  const filterCounts = useMemo<Record<ShoppingFilter, number>>(() => {
+    let pending = 0;
+    let nicolas = 0;
+    let carmina = 0;
+    let unassigned = 0;
+    for (const item of items) {
+      if (!item.checked) pending += 1;
+      if (item.assignee === 'Nicolás') nicolas += 1;
+      else if (item.assignee === 'Carmina') carmina += 1;
+      else unassigned += 1;
+    }
+    return {
+      Todos: items.length,
+      Pendientes: pending,
+      Nicolás: nicolas,
+      Carmina: carmina,
+      'Sin asignar': unassigned,
+    };
+  }, [items]);
+
   const filteredItems = useMemo(() => {
     return items.filter((item) => {
       if (activeFilter === 'Todos') return true;
@@ -135,10 +157,7 @@ export function ComprasTab({
       }));
   }, [pendingItems, orderedCategories]);
 
-  const totalPendingAll = useMemo(
-    () => items.filter((i) => !i.checked).length,
-    [items]
-  );
+  const totalPendingAll = filterCounts.Pendientes;
   const totalCheckedAll = items.length - totalPendingAll;
 
   const openUnifiedItemSheet = (item: AggregatedShoppingItem) => {
@@ -148,23 +167,11 @@ export function ComprasTab({
 
     if (item.overrideQuantity !== undefined) {
       setEditQtyText(String(item.overrideQuantity));
-      setEditUnit(item.overrideUnit ?? 'und');
+      setEditUnit(item.overrideUnit ?? resolveConsolidatedUnit(item, catalog));
     } else {
       setEditQtyText('');
-      // Infer sensible default unit from catalog or current fingerprint
-      const catItem = item.ingredientId
-        ? catalog.find((c) => c.id === item.ingredientId)
-        : undefined;
-      if (catItem) {
-        setEditUnit(catItem.defaultUnit);
-      } else if (item.fingerprint.grams > 0) {
-        setEditUnit(item.fingerprint.grams >= 1000 ? 'kg' : 'g');
-      } else if (item.fingerprint.ml > 0) {
-        setEditUnit(item.fingerprint.ml >= 1000 ? 'L' : 'ml');
-      } else {
-        const firstUnit = Object.keys(item.fingerprint.units)[0] as Unit | undefined;
-        setEditUnit(firstUnit ?? 'und');
-      }
+      // Prioritize real consolidated unit before catalog defaultUnit
+      setEditUnit(resolveConsolidatedUnit(item, catalog));
     }
   };
 
@@ -209,74 +216,90 @@ export function ComprasTab({
     }
   };
 
-  const renderShoppingRow = (item: AggregatedShoppingItem) => {
+  const renderShoppingRow = (item: AggregatedShoppingItem, index: number) => {
+    const showDeltaDetail =
+      item.isUpdated &&
+      !item.checked &&
+      item.previouslyBoughtDisplay &&
+      item.deltaRemainingDisplay;
+
     return (
-      <li key={item.key} className="bg-white">
+      <li key={item.key} className="relative bg-white">
+        {index > 0 && (
+          <div
+            aria-hidden="true"
+            className="ml-12 border-t border-black/[0.06]"
+          />
+        )}
         <div className="flex min-h-[50px] items-center">
-          {/* Primary tap zone: Apple Reminders circular check + name + fixed right quantity */}
+          {/* Primary tap zone: circular check + name + plain-text right quantity */}
           <button
             type="button"
             onClick={() => onToggleCheck(item)}
             aria-pressed={item.checked}
-            className="flex min-h-[50px] min-w-0 flex-1 items-center gap-2.5 py-2 pl-2.5 pr-1 text-left active:bg-[#F2F2F7]"
+            className="flex min-h-[50px] min-w-0 flex-1 items-center gap-2 py-2.5 pl-1.5 pr-1 text-left active:bg-black/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0051D5]"
           >
-            {/* 44x44 visual/touch container for circular Apple Reminders checkbox */}
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center">
+            {/* 44x44 touch container for 22px circular checkbox */}
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center">
               <span
                 className={`flex h-[22px] w-[22px] items-center justify-center rounded-full border-2 transition ${
                   item.checked
                     ? 'border-[#0051D5] bg-[#0051D5] text-white'
-                    : 'border-[#C7C7CC] bg-white text-transparent'
+                    : 'border-black/25 bg-white text-transparent'
                 }`}
               >
-                <Check className="h-3.5 w-3.5 stroke-[3]" />
+                <Check className="h-3.5 w-3.5 stroke-[3]" aria-hidden="true" />
               </span>
             </span>
 
-            {/* Center: product name + optional badges + conditional single/manual note */}
+            {/* Center: product name (line-clamp-2), Delta-Safe subline, optional single/manual note */}
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-baseline gap-1.5">
                 <span
-                  className={`truncate text-[15px] font-medium leading-snug ${
+                  className={`line-clamp-2 text-[15px] font-medium leading-snug ${
                     item.checked
-                      ? 'text-[#8E8E93] line-through'
-                      : 'text-[#1C1C1E]'
+                      ? 'text-[#636366] line-through'
+                      : 'text-[#111111]'
                   }`}
                 >
                   {item.name}
                 </span>
 
-                {item.isUpdated && !item.checked && (
-                  <span className="shrink-0 rounded-md bg-[#FFF4E5] px-1.5 py-0.5 text-[10px] font-bold text-[#9A3412]">
-                    Actualizado
-                  </span>
-                )}
-
                 {item.assignee !== 'Sin asignar' && (
-                  <span className="shrink-0 rounded-md bg-[#E5E5EA] px-1.5 py-0.5 text-[10px] font-bold text-[#3A3A3C]">
-                    {item.assignee === 'Nicolás' ? 'N' : 'C'}
+                  <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-[#636366]">
+                    · {item.assignee === 'Nicolás' ? 'N' : 'C'}
                   </span>
                 )}
               </div>
 
+              {item.isUpdated && !item.checked && (
+                <p className="mt-0.5 flex items-center gap-1.5 text-xs font-medium text-[#9A3412] tabular-nums">
+                  <span
+                    className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#D97706]"
+                    aria-hidden="true"
+                  />
+                  <span>
+                    {showDeltaDetail
+                      ? `Actualizado · Ya compraste ${item.previouslyBoughtDisplay} · Faltan ${item.deltaRemainingDisplay}`
+                      : 'Actualizado · Cantidad modificada'}
+                  </span>
+                </p>
+              )}
+
               {item.note && (
-                <p
-                  className={`mt-0.5 truncate text-xs ${
-                    item.checked ? 'text-[#8E8E93]' : 'text-[#636366]'
-                  }`}
-                >
+                <p className="mt-0.5 line-clamp-2 text-xs text-[#636366]">
                   {item.note}
                 </p>
               )}
             </div>
 
-            {/* Right: fixed right-aligned tabular-nums quantity (NEVER wraps below name) */}
+            {/* Right: plain-text fixed quantity (NO gray pill, NEVER wraps below name) */}
             {item.displayQuantity && (
               <span
-                className={`ml-1.5 shrink-0 whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums ${
+                className={`ml-2 shrink-0 whitespace-nowrap text-[15px] font-semibold tabular-nums ${
                   item.checked
-                    ? 'bg-[#F2F2F7] text-[#8E8E93] line-through'
-                    : 'bg-[#F2F2F7] text-[#0051D5]'
+                    ? 'text-[#636366] line-through'
+                    : 'text-[#0051D5]'
                 }`}
               >
                 {item.displayQuantity}
@@ -289,9 +312,9 @@ export function ComprasTab({
             type="button"
             onClick={() => openUnifiedItemSheet(item)}
             aria-label={`Opciones y detalle de ${item.name}`}
-            className="mr-1 inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl text-[#636366] hover:bg-[#F2F2F7] active:bg-[#E5E5EA]"
+            className="mr-1 inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl text-[#636366] hover:bg-black/[0.04] active:bg-black/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-1"
           >
-            <MoreHorizontal className="h-5 w-5" />
+            <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
       </li>
@@ -299,100 +322,124 @@ export function ComprasTab({
   };
 
   return (
-    <div className="space-y-3">
-      {/* Ultra-compact iOS header bar (frees ~100px so 1st aisle is visible immediately) */}
-      <section className="space-y-2">
-        <div className="flex items-center justify-between gap-2 px-0.5">
+    <div className="space-y-4">
+      {/* Compact Ultra Clean header */}
+      <section className="space-y-2.5">
+        <div className="flex items-start justify-between gap-2 px-0.5">
           <div className="min-w-0 flex-1">
-            <h1 className="text-[17px] font-bold leading-tight text-[#1C1C1E]">
+            <h1 className="text-[22px] font-bold leading-tight text-[#111111]">
               {tripName}
             </h1>
             <p className="mt-0.5 text-xs font-medium text-[#636366] tabular-nums">
-              {totalPendingAll} pend. · {totalCheckedAll} listos
+              {totalPendingAll} {totalPendingAll === 1 ? 'pendiente' : 'pendientes'}
+              {totalCheckedAll > 0 ? ` · ${totalCheckedAll} comprados` : ''}
             </p>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1">
             <button
               type="button"
               onClick={() => setQuickAddOpen(true)}
               aria-label="Agregar ítem rápido"
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-[#0051D5] text-white shadow-2xs active:bg-[#0040AD]"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-[#0051D5] text-white active:bg-[#0040AD] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-2"
             >
-              <Plus className="h-5 w-5" />
+              <Plus className="h-5 w-5" aria-hidden="true" />
             </button>
 
             <button
               type="button"
               onClick={() => setActionsMenuOpen(true)}
               aria-label="Más opciones de compras"
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-[#E5E5EA] bg-white text-[#1C1C1E] active:bg-[#E5E5EA]"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-black/[0.06] bg-white text-[#636366] hover:text-[#111111] active:bg-black/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-2"
             >
-              <MoreHorizontal className="h-5 w-5" />
+              <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
             </button>
           </div>
         </div>
 
-        {/* Single horizontal filter row (no visible scrollbar) */}
-        <div className="flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
-          {FILTERS.map((filter) => {
-            const active = activeFilter === filter;
-            return (
-              <button
-                key={filter}
-                type="button"
-                onClick={() => setActiveFilter(filter)}
-                className={`min-h-[44px] shrink-0 rounded-full border px-3.5 text-xs font-semibold transition ${
-                  active
-                    ? 'border-[#0051D5] bg-[#0051D5] text-white'
-                    : 'border-[#E5E5EA] bg-white text-[#3A3A3C] active:bg-[#E5E5EA]'
-                }`}
-              >
-                {filter}
-              </button>
-            );
-          })}
+        {/* Horizontal filter row with counts + subtle right-edge fade cue on mobile */}
+        <div className="relative">
+          <div
+            role="group"
+            aria-label="Filtros de compras"
+            className="flex gap-1.5 overflow-x-auto pb-0.5 pr-6 no-scrollbar md:pr-0"
+          >
+            {FILTERS.map((filter) => {
+              const active = activeFilter === filter;
+              const count = filterCounts[filter];
+              return (
+                <button
+                  key={filter}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setActiveFilter(filter)}
+                  className={`min-h-[44px] shrink-0 rounded-full border px-3.5 text-xs font-semibold tabular-nums transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-1 ${
+                    active
+                      ? 'border-[#0051D5] bg-[#0051D5] text-white'
+                      : 'border-black/[0.06] bg-white text-[#636366] hover:text-[#111111] active:bg-black/[0.05]'
+                  }`}
+                >
+                  {filter} ({count})
+                </button>
+              );
+            })}
+          </div>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 right-0 w-7 bg-gradient-to-l from-[#F5F5F7] to-transparent md:hidden"
+          />
         </div>
       </section>
 
-      {/* Pending items grouped by aisle — aisle headings OUTSIDE the white card (iOS style) */}
+      {/* Pending items grouped by aisle — aisle headings outside white cards */}
       {groupedPending.length > 0 ? (
-        <div className="space-y-4">
+        <div className="space-y-5">
           {groupedPending.map(({ category, items: catItems }) => (
             <section key={category}>
               <div className="mb-1.5 flex items-center justify-between px-1">
-                <h2 className="text-xs font-bold uppercase tracking-wide text-[#3A3A3C]">
+                <h2 className="text-xs font-semibold uppercase tracking-wide text-[#636366]">
                   {category}
                 </h2>
                 <span className="text-xs font-semibold text-[#636366] tabular-nums">
                   {catItems.length}
                 </span>
               </div>
-              <div className="overflow-hidden rounded-2xl border border-[#E5E5EA] bg-white">
-                <AnimatedList className="divide-y divide-[#E5E5EA]">
-                  {catItems.map(renderShoppingRow)}
+              <div className="overflow-hidden rounded-2xl border border-black/[0.05] bg-white">
+                <AnimatedList>
+                  {catItems.map((item, idx) => renderShoppingRow(item, idx))}
                 </AnimatedList>
               </div>
             </section>
           ))}
         </div>
       ) : (
-        <div className="rounded-2xl border border-[#E5E5EA] bg-white px-5 py-8 text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#007AFF]/10 text-[#0051D5]">
-            <ShoppingBasket className="h-6 w-6" />
+        <div className="rounded-2xl border border-black/[0.05] bg-white px-5 py-8 text-center">
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-[#0051D5]/10 text-[#0051D5]">
+            <ShoppingBasket className="h-5 w-5" aria-hidden="true" />
           </div>
-          <p className="mt-3 text-base font-bold text-[#1C1C1E]">
+          <p className="mt-3 text-base font-semibold text-[#111111]">
             {items.length === 0
               ? 'Tu lista está vacía'
               : activeFilter === 'Todos' || activeFilter === 'Pendientes'
-                ? '¡Todo comprado!'
+                ? 'Todo comprado'
                 : `Sin pendientes para ${activeFilter}`}
           </p>
           <p className="mt-1 text-xs text-[#636366]">
             {items.length === 0
               ? 'Agrega ingredientes en Viaje o toca "+" arriba.'
-              : 'Puedes cambiar el filtro arriba o agregar un ítem rápido.'}
+              : activeFilter !== 'Todos'
+                ? 'Cambia el filtro para ver el resto de la lista.'
+                : 'Agrega un ítem rápido con "+" si falta algo.'}
           </p>
+          {items.length > 0 && activeFilter !== 'Todos' && (
+            <button
+              type="button"
+              onClick={() => setActiveFilter('Todos')}
+              className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#0051D5] px-4 text-sm font-semibold text-white active:bg-[#0040AD] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-2"
+            >
+              Ver todos
+            </button>
+          )}
         </div>
       )}
 
@@ -403,22 +450,22 @@ export function ComprasTab({
             type="button"
             onClick={() => setCheckedSectionOpen((v) => !v)}
             aria-expanded={checkedSectionOpen}
-            className="mb-1.5 flex min-h-[44px] w-full items-center justify-between px-1 text-left"
+            className="mb-1.5 flex min-h-[44px] w-full items-center justify-between rounded-xl px-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
           >
-            <span className="text-xs font-bold uppercase tracking-wide text-[#636366] tabular-nums">
+            <span className="text-xs font-semibold uppercase tracking-wide text-[#636366] tabular-nums">
               Comprados ({checkedItems.length})
             </span>
             {checkedSectionOpen ? (
-              <ChevronUp className="h-4 w-4 text-[#636366]" />
+              <ChevronUp className="h-4 w-4 text-[#636366]" aria-hidden="true" />
             ) : (
-              <ChevronDown className="h-4 w-4 text-[#636366]" />
+              <ChevronDown className="h-4 w-4 text-[#636366]" aria-hidden="true" />
             )}
           </button>
 
           {checkedSectionOpen && (
-            <div className="overflow-hidden rounded-2xl border border-[#E5E5EA] bg-white">
-              <AnimatedList className="divide-y divide-[#E5E5EA]">
-                {checkedItems.map(renderShoppingRow)}
+            <div className="overflow-hidden rounded-2xl border border-black/[0.05] bg-white">
+              <AnimatedList>
+                {checkedItems.map((item, idx) => renderShoppingRow(item, idx))}
               </AnimatedList>
             </div>
           )}
@@ -438,9 +485,9 @@ export function ComprasTab({
               setActionsMenuOpen(false);
               void handleCopyWhatsApp();
             }}
-            className="flex min-h-[50px] w-full items-center gap-3 rounded-2xl border border-[#E5E5EA] bg-[#F2F2F7] px-4 text-left text-sm font-semibold text-[#1C1C1E] active:bg-[#E5E5EA]"
+            className="flex min-h-[50px] w-full items-center gap-3 rounded-xl bg-[#F5F5F7] px-4 text-left text-sm font-semibold text-[#111111] active:bg-black/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
           >
-            <Share2 className="h-5 w-5 shrink-0 text-[#0051D5]" />
+            <Share2 className="h-4 w-4 shrink-0 text-[#0051D5]" aria-hidden="true" />
             <span>Copiar para WhatsApp</span>
           </button>
 
@@ -450,15 +497,15 @@ export function ComprasTab({
               setActionsMenuOpen(false);
               onOpenAisleOrder(true);
             }}
-            className="flex min-h-[50px] w-full items-center gap-3 rounded-2xl border border-[#E5E5EA] bg-[#F2F2F7] px-4 text-left text-sm font-semibold text-[#1C1C1E] active:bg-[#E5E5EA]"
+            className="flex min-h-[50px] w-full items-center gap-3 rounded-xl bg-[#F5F5F7] px-4 text-left text-sm font-semibold text-[#111111] active:bg-black/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
           >
-            <ArrowUpDown className="h-5 w-5 shrink-0 text-[#0051D5]" />
+            <ArrowUpDown className="h-4 w-4 shrink-0 text-[#0051D5]" aria-hidden="true" />
             <span>Ordenar pasillos</span>
           </button>
         </div>
       </BottomSheet>
 
-      {/* Quick Add Item Modal (supports 1-box + WhatsApp multiline paste) */}
+      {/* Quick Add Item Modal (1-box + WhatsApp multiline paste) */}
       <IngredientPickerModal
         open={quickAddOpen}
         title="Agregar ítem rápido a Compras"
@@ -491,12 +538,40 @@ export function ComprasTab({
             : undefined
         }
         onClose={() => setEditingItem(null)}
+        footer={
+          editingItem ? (
+            <div className="flex flex-col gap-2">
+              <button
+                type="submit"
+                form="quick-edit-shopping-form"
+                className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#0051D5] text-sm font-semibold text-white active:bg-[#0040AD] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-2"
+              >
+                <Check className="h-4 w-4" aria-hidden="true" />
+                Guardar
+              </button>
+
+              {editingItem.quickItemId && editingItem.sources.length === 1 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onDeleteQuickItem(editingItem.quickItemId!, editingItem.name);
+                    setEditingItem(null);
+                  }}
+                  className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-red-50 text-sm font-semibold text-red-700 active:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  Eliminar ítem rápido
+                </button>
+              )}
+            </div>
+          ) : undefined
+        }
       >
         {editingItem && (
           <div className="space-y-4">
-            {/* Per-meal breakdown & cooking notes (always visible here, never misleading on main row) */}
-            <div className="rounded-2xl border border-[#E5E5EA] bg-[#F2F2F7] p-3.5">
-              <p className="text-xs font-bold uppercase tracking-wide text-[#636366]">
+            {/* Per-meal breakdown & cooking notes */}
+            <div className="rounded-2xl bg-[#F5F5F7] p-3.5">
+              <p className="text-xs font-semibold uppercase tracking-wide text-[#636366]">
                 Desglose por comida ({editingItem.sources.length})
               </p>
               <ul className="mt-2 space-y-1.5">
@@ -506,7 +581,7 @@ export function ComprasTab({
                     className="flex items-start justify-between gap-2 text-xs"
                   >
                     <div className="min-w-0 flex-1">
-                      <span className="font-semibold text-[#1C1C1E]">
+                      <span className="font-semibold text-[#111111]">
                         {src.label}
                       </span>
                       {src.note && (
@@ -521,13 +596,17 @@ export function ComprasTab({
               </ul>
             </div>
 
-            <form onSubmit={handleSaveQuickEdit} className="space-y-4">
+            <form
+              id="quick-edit-shopping-form"
+              onSubmit={handleSaveQuickEdit}
+              className="space-y-4"
+            >
               {/* Quick edit quantity & unit */}
               <div>
                 <div className="flex items-center justify-between">
                   <label
                     htmlFor="quick-edit-qty"
-                    className="text-sm font-semibold text-[#1C1C1E]"
+                    className="text-sm font-semibold text-[#111111]"
                   >
                     Ajustar cantidad <span className="font-normal text-[#636366]">(opc.)</span>
                   </label>
@@ -535,9 +614,9 @@ export function ComprasTab({
                     <button
                       type="button"
                       onClick={() => setEditQtyText('')}
-                      className="inline-flex min-h-[36px] items-center gap-1 text-xs font-semibold text-[#0051D5]"
+                      className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-1.5 text-xs font-semibold text-[#0051D5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
                     >
-                      <RotateCcw className="h-3.5 w-3.5" />
+                      <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                       Usar suma auto
                     </button>
                   )}
@@ -554,13 +633,13 @@ export function ComprasTab({
                     }
                     value={editQtyText}
                     onChange={(e) => setEditQtyText(e.target.value)}
-                    className="min-h-[48px] w-full rounded-xl border border-[#D1D1D6] bg-white px-3.5 text-base text-[#1C1C1E] tabular-nums focus:border-[#007AFF] focus:outline-none"
+                    className="min-h-[48px] w-full rounded-xl border border-black/10 bg-white px-3.5 text-base text-[#111111] placeholder:text-[#636366] tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
                   />
                   <select
                     aria-label="Unidad"
                     value={editUnit}
                     onChange={(e) => setEditUnit(e.target.value as Unit)}
-                    className="min-h-[48px] w-full rounded-xl border border-[#D1D1D6] bg-white px-3 text-base text-[#1C1C1E] focus:border-[#007AFF] focus:outline-none"
+                    className="min-h-[48px] w-full rounded-xl border border-black/10 bg-white px-3 text-base text-[#111111] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
                   >
                     {UNITS.map((u) => (
                       <option key={u} value={u}>
@@ -573,7 +652,7 @@ export function ComprasTab({
 
               {/* Assignee */}
               <div>
-                <span className="block text-sm font-semibold text-[#1C1C1E]">
+                <span className="block text-sm font-semibold text-[#111111]">
                   Responsable de compra
                 </span>
                 <div className="mt-1.5 grid grid-cols-3 gap-2">
@@ -583,11 +662,12 @@ export function ComprasTab({
                       <button
                         key={option}
                         type="button"
+                        aria-pressed={active}
                         onClick={() => setEditAssignee(option)}
-                        className={`min-h-[46px] rounded-xl border px-2 text-xs font-semibold ${
+                        className={`min-h-[44px] rounded-xl border px-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] ${
                           active
                             ? 'border-[#0051D5] bg-[#0051D5] text-white'
-                            : 'border-[#E5E5EA] bg-white text-[#1C1C1E]'
+                            : 'border-black/[0.08] bg-white text-[#111111]'
                         }`}
                       >
                         {option}
@@ -601,7 +681,7 @@ export function ComprasTab({
               <div>
                 <label
                   htmlFor="quick-edit-note"
-                  className="block text-sm font-semibold text-[#1C1C1E]"
+                  className="block text-sm font-semibold text-[#111111]"
                 >
                   Nota de compra
                 </label>
@@ -612,32 +692,8 @@ export function ComprasTab({
                   placeholder="Ej. 2 maduras y 2 verdes, sin pepas..."
                   value={editNote}
                   onChange={(e) => setEditNote(e.target.value)}
-                  className="mt-1.5 min-h-[48px] w-full rounded-xl border border-[#D1D1D6] bg-white px-3.5 text-base text-[#1C1C1E] focus:border-[#007AFF] focus:outline-none"
+                  className="mt-1.5 min-h-[48px] w-full rounded-xl border border-black/10 bg-white px-3.5 text-base text-[#111111] placeholder:text-[#636366] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5]"
                 />
-              </div>
-
-              <div className="flex flex-col gap-2">
-                <button
-                  type="submit"
-                  className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl bg-[#0051D5] text-base font-semibold text-white active:bg-[#0040AD]"
-                >
-                  <Check className="h-5 w-5" />
-                  Guardar
-                </button>
-
-                {editingItem.quickItemId && editingItem.sources.length === 1 && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onDeleteQuickItem(editingItem.quickItemId!, editingItem.name);
-                      setEditingItem(null);
-                    }}
-                    className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl border border-red-200 bg-red-50 text-sm font-semibold text-red-700"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                    Eliminar ítem rápido
-                  </button>
-                )}
               </div>
             </form>
           </div>

@@ -47,8 +47,9 @@ export function markHouseBasicPurchased(
   activeTrip: Trip,
   basicId: string
 ): AppData {
+  const now = new Date().toISOString();
   const nextBasics = appData.basics.map((b) =>
-    b.id === basicId ? { ...b, needed: false } : b
+    b.id === basicId ? { ...b, needed: false, updatedAt: now } : b
   );
   const nextShoppingState = { ...activeTrip.shoppingState };
   delete nextShoppingState[`basic:${basicId}`];

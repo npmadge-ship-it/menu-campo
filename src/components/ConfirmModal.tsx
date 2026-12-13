@@ -28,17 +28,20 @@ export function ConfirmModal({
       aria-modal="true"
       aria-labelledby="confirm-modal-title"
     >
-      <div className="w-full max-w-sm rounded-2xl border border-[#E5E5EA] bg-white p-5 shadow-2xl">
+      <div className="w-full max-w-sm rounded-2xl border border-black/[0.06] bg-white p-5 shadow-2xl">
         <div className="flex items-start gap-3">
           {destructive && (
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-700">
+            <div
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-700"
+              aria-hidden="true"
+            >
               <AlertTriangle className="h-5 w-5" />
             </div>
           )}
           <div className="min-w-0 flex-1">
             <h2
               id="confirm-modal-title"
-              className="text-lg font-semibold text-[#1C1C1E]"
+              className="text-lg font-semibold text-[#111111]"
             >
               {title}
             </h2>
@@ -52,14 +55,14 @@ export function ConfirmModal({
           <button
             type="button"
             onClick={onCancel}
-            className="min-h-[44px] flex-1 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] px-4 py-2.5 text-sm font-semibold text-[#1C1C1E] active:bg-[#E5E5EA]"
+            className="min-h-[44px] flex-1 rounded-xl bg-[#F5F5F7] px-4 py-2.5 text-sm font-semibold text-[#111111] active:bg-black/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-2"
           >
             Cancelar
           </button>
           <button
             type="button"
             onClick={onConfirm}
-            className={`min-h-[44px] flex-1 rounded-xl px-4 py-2.5 text-sm font-semibold text-white active:opacity-90 ${
+            className={`min-h-[44px] flex-1 rounded-xl px-4 py-2.5 text-sm font-semibold text-white active:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-2 ${
               destructive
                 ? 'bg-red-700 hover:bg-red-800'
                 : 'bg-[#0051D5] hover:bg-[#0040AD]'

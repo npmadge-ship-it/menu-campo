@@ -15,13 +15,22 @@ import type {
 } from './types';
 import { createInitialAppData } from './data/seedData';
 import { useWakeLock } from './hooks/useWakeLock';
-import { getStorageAdapter } from './services/storageAdapter';
+import {
+  applyMappedAiPlanToTrip,
+  type AiPlanApplyMode,
+  type MappedAiPlan,
+} from './services/aiMenuPlanner';
+import {
+  getStorageAdapter,
+  type GranularPatch,
+} from './services/storageAdapter';
 import {
   aggregateShoppingList,
   formatShoppingListForWhatsApp,
 } from './utils/shoppingAggregator';
 import { createId } from './utils/textUtils';
 import { duplicateTrip, markHouseBasicPurchased } from './utils/tripUtils';
+import { AiMenuPlannerSheet } from './components/AiMenuPlannerSheet';
 import { BaseTab } from './components/BaseTab';
 import { BottomNav } from './components/BottomNav';
 import { CommandPalette } from './components/CommandPalette';
@@ -69,25 +78,41 @@ export function App() {
   const [shoppingMode, setShoppingMode] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [aisleOrderOpen, setAisleOrderOpen] = useState(false);
+  const [aiPlannerOpen, setAiPlannerOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
-  // Keep screen awake automatically while Modo Compras is enabled (with iOS Safari visibilitychange fix)
+  // Keep screen awake automatically while Modo Súper is enabled (with iOS Safari visibilitychange fix)
   const wakeLock = useWakeLock(unlocked && Boolean(profile) && shoppingMode);
 
   const toastTimerRef = useRef<number | null>(null);
 
-  const showToast = useCallback((text: string, onUndo?: () => void) => {
-    if (toastTimerRef.current !== null) {
-      window.clearTimeout(toastTimerRef.current);
-    }
-    setToast({ id: createId('toast'), text, onUndo });
-    toastTimerRef.current = window.setTimeout(() => {
-      setToast(null);
-      toastTimerRef.current = null;
-    }, 5000);
-  }, []);
+  const showToast = useCallback(
+    (
+      text: string,
+      onUndo?: () => void,
+      options?: { actionLabel?: string; onAction?: () => void; persistent?: boolean }
+    ) => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+      setToast({
+        id: createId('toast'),
+        text,
+        onUndo,
+        actionLabel: options?.actionLabel,
+        onAction: options?.onAction,
+      });
+      if (!options?.persistent) {
+        toastTimerRef.current = window.setTimeout(() => {
+          setToast(null);
+          toastTimerRef.current = null;
+        }, 5000);
+      }
+    },
+    []
+  );
 
   const dismissToast = useCallback(() => {
     if (toastTimerRef.current !== null) {
@@ -96,6 +121,23 @@ export function App() {
     }
     setToast(null);
   }, []);
+
+  // Listen for Service Worker updates to show a clean non-intrusive refresh prompt
+  useEffect(() => {
+    const handlePwaRefresh = (event: Event) => {
+      const detail = (event as CustomEvent<{ applyUpdate?: () => void }>).detail;
+      if (!detail?.applyUpdate) return;
+      showToast('Nueva versión lista', undefined, {
+        actionLabel: 'Actualizar',
+        onAction: detail.applyUpdate,
+        persistent: true,
+      });
+    };
+    window.addEventListener('pwa:need-refresh', handlePwaRefresh);
+    return () => {
+      window.removeEventListener('pwa:need-refresh', handlePwaRefresh);
+    };
+  }, [showToast]);
 
   useEffect(() => {
     const unsubscribe = adapter.subscribe(
@@ -111,13 +153,13 @@ export function App() {
   }, [adapter]);
 
   const commitData = useCallback(
-    (next: AppData) => {
+    (next: AppData, patch?: GranularPatch) => {
       const stamped: AppData = {
         ...next,
         updatedAt: new Date().toISOString(),
       };
       setAppData(stamped);
-      void adapter.save(stamped).catch(() => {
+      void adapter.save(stamped, patch).catch(() => {
         showToast('Guardado en modo local');
       });
     },
@@ -202,7 +244,7 @@ export function App() {
 
   if (!appData || !activeTrip) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-[#F2F2F7] text-sm font-medium text-[#636366]">
+      <div className="flex min-h-dvh items-center justify-center bg-[#F5F5F7] text-sm font-medium text-[#636366]">
         Cargando Menú Campo...
       </div>
     );
@@ -210,7 +252,7 @@ export function App() {
 
   // --- Handlers ---
   const handleSelectTrip = (tripId: string) => {
-    commitData({ ...appData, activeTripId: tripId });
+    commitData({ ...appData, activeTripId: tripId }, { field: 'activeTripId' });
   };
 
   const handleCreateTrip = (newTrip: Trip) => {
@@ -253,12 +295,47 @@ export function App() {
       ...appData,
       trips: appData.trips.map((t) => (t.id === updatedTrip.id ? updatedTrip : t)),
     };
-    commitData(nextData);
+    commitData(nextData, { field: 'trips' });
     if (undoMessage && previousTrip) {
       showToast(undoMessage, () => {
-        commitData(previousData);
+        commitData(previousData, { field: 'trips' });
       });
     }
+  };
+
+  const handleApplyAiMenuPlan = (
+    mapped: MappedAiPlan,
+    mode: AiPlanApplyMode
+  ) => {
+    const previousData = appData;
+    const updatedTrip = applyMappedAiPlanToTrip(activeTrip, mapped, mode);
+
+    let nextCatalog = appData.catalog;
+    if (mapped.newCatalogItems.length > 0) {
+      const map = new Map(appData.catalog.map((c) => [c.id, c]));
+      for (const item of mapped.newCatalogItems) {
+        map.set(item.id, item);
+      }
+      nextCatalog = [...map.values()];
+    }
+
+    const nextData: AppData = {
+      ...appData,
+      catalog: nextCatalog,
+      trips: appData.trips.map((t) =>
+        t.id === updatedTrip.id ? updatedTrip : t
+      ),
+    };
+
+    commitData(nextData);
+    showToast(
+      mode === 'append'
+        ? `Se agregaron ${mapped.days.length} días al viaje`
+        : `Viaje actualizado con ${mapped.days.length} días`,
+      () => {
+        commitData(previousData);
+      }
+    );
   };
 
   const handleAddCatalogItems = (itemsToAdd: CatalogItem[]) => {
@@ -267,7 +344,7 @@ export function App() {
     for (const item of itemsToAdd) {
       map.set(item.id, item);
     }
-    commitData({ ...appData, catalog: [...map.values()] });
+    commitData({ ...appData, catalog: [...map.values()] }, { field: 'catalog' });
   };
 
   const handleAddCatalogItem = (item: CatalogItem) => {
@@ -276,21 +353,25 @@ export function App() {
 
   const handleDeleteCatalogItem = (item: CatalogItem) => {
     const previousData = appData;
-    commitData({
-      ...appData,
-      catalog: appData.catalog.filter((c) => c.id !== item.id),
-    });
+    commitData(
+      {
+        ...appData,
+        catalog: appData.catalog.filter((c) => c.id !== item.id),
+      },
+      { field: 'catalog' }
+    );
     showToast(`Eliminado del catálogo: ${item.name}`, () => {
-      commitData(previousData);
+      commitData(previousData, { field: 'catalog' });
     });
   };
 
   const handleToggleBasic = (basicId: string) => {
     const target = appData.basics.find((b) => b.id === basicId);
     if (!target) return;
+    const now = new Date().toISOString();
     const nextNeeded = !target.needed;
     const nextBasics = appData.basics.map((b) =>
-      b.id === basicId ? { ...b, needed: nextNeeded } : b
+      b.id === basicId ? { ...b, needed: nextNeeded, updatedAt: now } : b
     );
 
     const nextShoppingState = { ...activeTrip.shoppingState };
@@ -299,7 +380,7 @@ export function App() {
     const updatedTrip: Trip = {
       ...activeTrip,
       shoppingState: nextShoppingState,
-      updatedAt: new Date().toISOString(),
+      updatedAt: now,
     };
 
     commitData({
@@ -315,21 +396,30 @@ export function App() {
   };
 
   const handleSaveBasic = (basic: HouseBasic) => {
+    const stampedBasic: HouseBasic = {
+      ...basic,
+      updatedAt: new Date().toISOString(),
+    };
     const exists = appData.basics.some((b) => b.id === basic.id);
     const nextBasics = exists
-      ? appData.basics.map((b) => (b.id === basic.id ? basic : b))
-      : [...appData.basics, basic];
-    commitData({ ...appData, basics: nextBasics });
+      ? appData.basics.map((b) => (b.id === basic.id ? stampedBasic : b))
+      : [...appData.basics, stampedBasic];
+    commitData({ ...appData, basics: nextBasics }, { field: 'basics' });
     showToast(exists ? 'Básico actualizado' : 'Básico agregado');
   };
 
   const handleDeleteBasic = (basic: HouseBasic) => {
     const previousData = appData;
-    commitData({
-      ...appData,
-      basics: appData.basics.filter((b) => b.id !== basic.id),
-    });
-    showToast(`Eliminado: ${basic.name}`, () => commitData(previousData));
+    commitData(
+      {
+        ...appData,
+        basics: appData.basics.filter((b) => b.id !== basic.id),
+      },
+      { field: 'basics' }
+    );
+    showToast(`Eliminado: ${basic.name}`, () =>
+      commitData(previousData, { field: 'basics' })
+    );
   };
 
   const handleSaveCombo = (combo: Combo) => {
@@ -337,22 +427,27 @@ export function App() {
     const nextCombos = exists
       ? appData.combos.map((c) => (c.id === combo.id ? combo : c))
       : [...appData.combos, combo];
-    commitData({ ...appData, combos: nextCombos });
-    showToast(`Combo "${combo.name}" guardado`);
+    commitData({ ...appData, combos: nextCombos }, { field: 'combos' });
+    showToast(`Plato "${combo.name}" guardado`);
   };
 
   const handleDeleteCombo = (combo: Combo) => {
     const previousData = appData;
-    commitData({
-      ...appData,
-      combos: appData.combos.filter((c) => c.id !== combo.id),
-    });
-    showToast(`Combo eliminado: ${combo.name}`, () => commitData(previousData));
+    commitData(
+      {
+        ...appData,
+        combos: appData.combos.filter((c) => c.id !== combo.id),
+      },
+      { field: 'combos' }
+    );
+    showToast(`Plato eliminado: ${combo.name}`, () =>
+      commitData(previousData, { field: 'combos' })
+    );
   };
 
   // --- Aisle order handlers ---
   const handleChangeAisleOrder = (nextOrder: CategoryId[]) => {
-    commitData({ ...appData, aisleOrder: nextOrder });
+    commitData({ ...appData, aisleOrder: nextOrder }, { field: 'aisleOrder' });
   };
 
   const handleResetAisleOrder = () => {
@@ -373,6 +468,7 @@ export function App() {
       return;
     }
 
+    const now = new Date().toISOString();
     const currentState = activeTrip.shoppingState[item.key];
     const nextChecked = !item.checked;
     const nextItemState = {
@@ -380,7 +476,8 @@ export function App() {
       checked: nextChecked,
       checkedQuantitySnapshot: nextChecked ? item.quantitySignature : undefined,
       checkedBy: nextChecked ? profile : undefined,
-      checkedAt: nextChecked ? new Date().toISOString() : undefined,
+      checkedAt: nextChecked ? now : undefined,
+      updatedAt: now,
     };
 
     const updatedTrip: Trip = {
@@ -389,7 +486,7 @@ export function App() {
         ...activeTrip.shoppingState,
         [item.key]: nextItemState,
       },
-      updatedAt: new Date().toISOString(),
+      updatedAt: now,
     };
     handleUpdateTrip(updatedTrip);
   };
@@ -398,6 +495,7 @@ export function App() {
     itemKey: string,
     payload: QuickEditShoppingPayload
   ) => {
+    const now = new Date().toISOString();
     const currentState = activeTrip.shoppingState[itemKey] ?? { checked: false };
     const updatedTrip: Trip = {
       ...activeTrip,
@@ -409,9 +507,10 @@ export function App() {
           overrideNote: payload.note,
           overrideQuantity: payload.overrideQuantity,
           overrideUnit: payload.overrideUnit,
+          updatedAt: now,
         },
       },
-      updatedAt: new Date().toISOString(),
+      updatedAt: now,
     };
     handleUpdateTrip(updatedTrip);
     showToast('Ítem actualizado');
@@ -462,11 +561,14 @@ export function App() {
       quickItems: activeTrip.quickItems.filter((q) => q.id !== quickItemId),
       updatedAt: new Date().toISOString(),
     };
-    commitData({
-      ...appData,
-      trips: appData.trips.map((t) => (t.id === updatedTrip.id ? updatedTrip : t)),
-    });
-    showToast(`Quitado: ${name}`, () => commitData(previousData));
+    commitData(
+      {
+        ...appData,
+        trips: appData.trips.map((t) => (t.id === updatedTrip.id ? updatedTrip : t)),
+      },
+      { field: 'trips' }
+    );
+    showToast(`Quitado: ${name}`, () => commitData(previousData, { field: 'trips' }));
   };
 
   // --- Command Palette (⌘K) quick add helpers ---
@@ -533,19 +635,31 @@ export function App() {
     showToast('Datos de ejemplo restaurados');
   };
 
+  const mainWidthClass =
+    activeTab === 'viaje'
+      ? 'max-w-md md:max-w-3xl lg:max-w-5xl'
+      : 'max-w-md md:max-w-3xl';
+
   return (
-    <div className="min-h-dvh bg-[#F2F2F7] text-[#1C1C1E]">
+    <div className="min-h-dvh bg-[#F5F5F7] text-[#111111]">
       <TopBar
         profile={profile}
+        activeTab={activeTab}
+        pendingCount={pendingCount}
         shoppingMode={shoppingMode}
         wakeLockActive={wakeLock.isActive}
+        syncMode={adapter.mode}
+        syncStatus={syncStatus}
+        onSelectTab={setActiveTab}
         onToggleProfile={handleToggleProfile}
         onToggleShoppingMode={handleToggleShoppingMode}
         onOpenCommandPalette={() => setCommandOpen(true)}
         onOpenSettings={() => setSettingsOpen(true)}
       />
 
-      <main className="mx-auto w-full max-w-md px-3 pt-3 pb-28 md:max-w-2xl md:px-4">
+      <main
+        className={`mx-auto w-full px-3 pt-4 pb-24 md:px-5 md:pb-12 ${mainWidthClass}`}
+      >
         {activeTab === 'viaje' && (
           <ViajeTab
             trips={appData.trips}
@@ -560,6 +674,7 @@ export function App() {
             onUpdateTrip={handleUpdateTrip}
             onAddCatalogItems={handleAddCatalogItems}
             onSaveCombo={handleSaveCombo}
+            onOpenAiPlanner={() => setAiPlannerOpen(true)}
             onGoToCompras={() => setActiveTab('compras')}
           />
         )}
@@ -621,10 +736,20 @@ export function App() {
           setActiveTab('compras');
           setAisleOrderOpen(true);
         }}
+        onOpenAiPlanner={() => setAiPlannerOpen(true)}
         onCopyWhatsApp={() => void handleCopyWhatsAppGlobal()}
         onQuickAddToMeal={handlePaletteAddToMeal}
         onQuickAddToExtras={handlePaletteAddToExtras}
         onQuickAddToCompras={handleAddQuickShoppingItem}
+      />
+
+      <AiMenuPlannerSheet
+        open={aiPlannerOpen}
+        activeTrip={activeTrip}
+        catalog={appData.catalog}
+        onApplyPlan={handleApplyAiMenuPlan}
+        onOpenSettings={() => setSettingsOpen(true)}
+        onClose={() => setAiPlannerOpen(false)}
       />
 
       <SettingsSheet

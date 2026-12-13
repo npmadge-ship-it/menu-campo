@@ -50,6 +50,7 @@ export const CATEGORIES: Category[] = [
 export type MealType = 'almuerzo' | 'cena';
 
 export const QUICK_MEAL_TAGS = ['Parrilla', 'Sobras', 'Comer afuera'] as const;
+export type QuickMealTag = (typeof QUICK_MEAL_TAGS)[number];
 
 export interface CatalogItem {
   id: string;
@@ -65,6 +66,7 @@ export interface HouseBasic {
   defaultUnit?: Unit;
   defaultQuantity?: number;
   note?: string;
+  updatedAt?: string;
 }
 
 export interface IngredientEntry {
@@ -90,6 +92,10 @@ export interface ComboItem {
 export interface Combo {
   id: string;
   name: string;
+  /** Optional quick meal tag (e.g. 'Parrilla') applied automatically on 1-tap insert. */
+  tag?: QuickMealTag;
+  /** Reference diner count for scaling (defaults to 2). */
+  baseDiners?: number;
   items: ComboItem[];
 }
 
@@ -114,6 +120,8 @@ export interface ShoppingItemState {
   checkedQuantitySnapshot?: string;
   checkedBy?: ProfileName;
   checkedAt?: string;
+  /** Last modification timestamp for conflict-free offline merging across devices. */
+  updatedAt?: string;
   overrideAssignee?: Assignee;
   overrideNote?: string;
   overrideQuantity?: number;
@@ -179,6 +187,10 @@ export interface AggregatedShoppingItem {
   checked: boolean;
   /** True when the item was checked earlier but more quantity was added afterwards. */
   isUpdated: boolean;
+  /** Delta-Safe context: quantity already bought when previously checked (e.g. "1 und"). */
+  previouslyBoughtDisplay?: string;
+  /** Delta-Safe context: remaining quantity needed (e.g. "+2 und"). */
+  deltaRemainingDisplay?: string;
   sources: ShoppingSourceTrace[];
 }
 

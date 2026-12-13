@@ -4,13 +4,13 @@ import {
   ArrowUpDown,
   CalendarDays,
   Copy,
+  FileText,
   Lock,
   Package,
   Plus,
   Search,
   Share2,
   ShoppingCart,
-  Sparkles,
   Utensils,
 } from 'lucide-react';
 import type {
@@ -20,7 +20,7 @@ import type {
   MealType,
   Trip,
 } from '../types';
-import { formatShortDay } from '../utils/dateUtils';
+import { formatShortDay, parseLocalDate } from '../utils/dateUtils';
 import { fuzzySearchItems, searchCatalog } from '../utils/fuzzySearch';
 import {
   parseSingleIngredientLine,
@@ -44,6 +44,7 @@ interface CommandPaletteProps {
   onToggleShoppingMode: () => void;
   onDuplicateTrip: () => void;
   onOpenAisleOrder: () => void;
+  onOpenAiPlanner: () => void;
   onCopyWhatsApp: () => void;
   onQuickAddToMeal: (
     dayDate: string,
@@ -72,6 +73,7 @@ export function CommandPalette({
   onToggleShoppingMode,
   onDuplicateTrip,
   onOpenAisleOrder,
+  onOpenAiPlanner,
   onCopyWhatsApp,
   onQuickAddToMeal,
   onQuickAddToExtras,
@@ -96,22 +98,24 @@ export function CommandPalette({
     }
   }, [open]);
 
+  // All active meal slots across the entire trip (no slice(0, 3) cap)
   const activeMeals = useMemo<ActiveMealTarget[]>(() => {
     const slots: ActiveMealTarget[] = [];
     for (const day of activeTrip.days) {
-      const prefix = formatShortDay(day.date);
+      const dt = parseLocalDate(day.date);
+      const prefix = `${formatShortDay(day.date)} ${dt.getDate()}`;
       if (day.almuerzo.enabled) {
         slots.push({
           dayDate: day.date,
           mealType: 'almuerzo',
-          label: `${prefix} Almuerzo`,
+          label: `${prefix} · Almuerzo`,
         });
       }
       if (day.cena.enabled) {
         slots.push({
           dayDate: day.date,
           mealType: 'cena',
-          label: `${prefix} Cena`,
+          label: `${prefix} · Cena`,
         });
       }
     }
@@ -129,8 +133,8 @@ export function CommandPalette({
     return searchCatalog(catalog, searchTerm, 4);
   }, [query, parsed, catalog]);
 
-  const actions = useMemo<QuickActionDef[]>(
-    () => [
+  const actions = useMemo<QuickActionDef[]>(() => {
+    const list: QuickActionDef[] = [
       {
         id: 'nav-viaje',
         label: 'Ir a Viaje (Planificador)',
@@ -147,8 +151,8 @@ export function CommandPalette({
       },
       {
         id: 'nav-base',
-        label: 'Ir a Base (Básicos, Catálogo y Combos)',
-        keywords: 'base basicos catalogo combos ingredientes',
+        label: 'Ir a Base (Básicos, Catálogo y Platos)',
+        keywords: 'base basicos catalogo combos platos ingredientes',
         icon: Package,
         run: () => onSelectTab('base'),
       },
@@ -182,17 +186,29 @@ export function CommandPalette({
         icon: Copy,
         run: onDuplicateTrip,
       },
-    ],
-    [
-      activeTrip.name,
-      shoppingMode,
-      onSelectTab,
-      onToggleShoppingMode,
-      onOpenAisleOrder,
-      onCopyWhatsApp,
-      onDuplicateTrip,
-    ]
-  );
+    ];
+
+    if (!shoppingMode) {
+      list.unshift({
+        id: 'plan-with-text',
+        label: 'Planear con texto',
+        keywords: 'planear texto dictado asistente gemini menu ia',
+        icon: FileText,
+        run: onOpenAiPlanner,
+      });
+    }
+
+    return list;
+  }, [
+    activeTrip.name,
+    shoppingMode,
+    onSelectTab,
+    onToggleShoppingMode,
+    onOpenAisleOrder,
+    onOpenAiPlanner,
+    onCopyWhatsApp,
+    onDuplicateTrip,
+  ]);
 
   const visibleActions = useMemo(() => {
     if (!query.trim()) return actions;
@@ -200,7 +216,7 @@ export function CommandPalette({
       actions,
       query,
       (a) => `${a.label} ${a.keywords}`,
-      5
+      6
     ).map((r) => r.item);
   }, [actions, query]);
 
@@ -224,17 +240,17 @@ export function CommandPalette({
       label="Paleta rápida de Menú Campo"
       shouldFilter={false}
       overlayClassName="fixed inset-0 z-50 bg-black/40 backdrop-blur-[1px]"
-      contentClassName="fixed left-1/2 top-[12vh] z-50 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 overflow-hidden rounded-2xl border border-[#E5E5EA] bg-white shadow-2xl"
+      contentClassName="fixed left-1/2 top-[12vh] z-50 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 overflow-hidden rounded-2xl border border-black/[0.08] bg-white shadow-2xl"
     >
-      <div className="flex items-center gap-2.5 border-b border-[#E5E5EA] px-4 py-3">
-        <Search className="h-4 w-4 shrink-0 text-[#636366]" />
+      <div className="flex items-center gap-2.5 border-b border-black/[0.06] px-4 py-3">
+        <Search className="h-4 w-4 shrink-0 text-[#636366]" aria-hidden="true" />
         <Command.Input
           value={query}
           onValueChange={setQuery}
-          placeholder='Escribe "400g pollo", "plyo" o busca una acción...'
-          className="w-full bg-transparent text-base text-[#1C1C1E] placeholder:text-[#8E8E93] focus:outline-none"
+          placeholder='Escribe "400g pollo" o busca una acción...'
+          className="w-full bg-transparent text-base text-[#111111] placeholder:text-[#636366] focus:outline-none"
         />
-        <kbd className="hidden rounded-md border border-[#E5E5EA] bg-[#F2F2F7] px-1.5 py-0.5 text-[11px] font-semibold text-[#636366] sm:inline-block">
+        <kbd className="hidden rounded-md border border-black/10 bg-[#F5F5F7] px-1.5 py-0.5 text-[11px] font-semibold text-[#636366] sm:inline-block">
           ESC
         </kbd>
       </div>
@@ -247,8 +263,8 @@ export function CommandPalette({
         {/* Direct 1-box ingredient actions when user typed an ingredient */}
         {parsed && (
           <Command.Group
-            heading="Agregar rápido (1 caja)"
-            className="mb-2 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-bold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-[#636366]"
+            heading="Agregar rápido"
+            className="mb-2 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-[#636366]"
           >
             <Command.Item
               value={`add-compras-${parsedSummary}`}
@@ -257,10 +273,10 @@ export function CommandPalette({
                   onQuickAddToCompras(parsedToIngredientEntry(parsed))
                 )
               }
-              className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm text-[#1C1C1E] aria-selected:bg-[#007AFF]/10 aria-selected:text-[#0051D5]"
+              className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm text-[#111111] aria-selected:bg-[#0051D5]/10 aria-selected:text-[#0051D5]"
             >
               <span className="flex min-w-0 items-center gap-2.5">
-                <ShoppingCart className="h-4 w-4 shrink-0 text-[#007AFF]" />
+                <ShoppingCart className="h-4 w-4 shrink-0 text-[#0051D5]" aria-hidden="true" />
                 <span className="truncate font-semibold tabular-nums">
                   Agregar a Compras: {parsedSummary}
                 </span>
@@ -278,10 +294,10 @@ export function CommandPalette({
                     onQuickAddToExtras(parsedToIngredientEntry(parsed))
                   )
                 }
-                className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm text-[#1C1C1E] aria-selected:bg-[#007AFF]/10 aria-selected:text-[#0051D5]"
+                className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm text-[#111111] aria-selected:bg-[#0051D5]/10 aria-selected:text-[#0051D5]"
               >
                 <span className="flex min-w-0 items-center gap-2.5">
-                  <Sparkles className="h-4 w-4 shrink-0 text-[#007AFF]" />
+                  <Plus className="h-4 w-4 shrink-0 text-[#0051D5]" aria-hidden="true" />
                   <span className="truncate font-medium tabular-nums">
                     Agregar a Extras del viaje: {parsedSummary}
                   </span>
@@ -290,7 +306,7 @@ export function CommandPalette({
             )}
 
             {!shoppingMode &&
-              activeMeals.slice(0, 3).map((slot) => (
+              activeMeals.map((slot) => (
                 <Command.Item
                   key={`${slot.dayDate}-${slot.mealType}`}
                   value={`add-meal-${slot.dayDate}-${slot.mealType}-${parsedSummary}`}
@@ -303,9 +319,9 @@ export function CommandPalette({
                       )
                     )
                   }
-                  className="flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-[#1C1C1E] aria-selected:bg-[#007AFF]/10 aria-selected:text-[#0051D5]"
+                  className="flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-[#111111] aria-selected:bg-[#0051D5]/10 aria-selected:text-[#0051D5]"
                 >
-                  <Utensils className="h-4 w-4 shrink-0 text-[#636366]" />
+                  <Utensils className="h-4 w-4 shrink-0 text-[#636366]" aria-hidden="true" />
                   <span className="truncate tabular-nums">
                     Agregar a <strong>{slot.label}</strong>: {parsedSummary}
                   </span>
@@ -314,11 +330,11 @@ export function CommandPalette({
           </Command.Group>
         )}
 
-        {/* Catalog fuzzy suggestions to quickly snap an item */}
+        {/* Catalog fuzzy suggestions */}
         {catalogSuggestions.length > 0 && (
           <Command.Group
-            heading="Catálogo (búsqueda tolerante)"
-            className="mb-2 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-bold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-[#636366]"
+            heading="Catálogo"
+            className="mb-2 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-[#636366]"
           >
             {catalogSuggestions.map((item) => (
               <Command.Item
@@ -347,10 +363,10 @@ export function CommandPalette({
                   });
                   closeAndRun(() => onQuickAddToCompras(entry));
                 }}
-                className="flex min-h-[42px] cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm text-[#1C1C1E] aria-selected:bg-[#F2F2F7]"
+                className="flex min-h-[44px] cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm text-[#111111] aria-selected:bg-[#F5F5F7]"
               >
                 <span className="flex items-center gap-2">
-                  <Plus className="h-3.5 w-3.5 text-[#0051D5]" />
+                  <Plus className="h-3.5 w-3.5 text-[#0051D5]" aria-hidden="true" />
                   <span>{item.name}</span>
                 </span>
                 <span className="text-xs text-[#636366]">
@@ -364,8 +380,8 @@ export function CommandPalette({
         {/* Navigation & App Actions */}
         {visibleActions.length > 0 && (
           <Command.Group
-            heading="Acciones rápidas"
-            className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-bold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-[#636366]"
+            heading="Acciones"
+            className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-[#636366]"
           >
             {visibleActions.map((action) => {
               const Icon = action.icon;
@@ -374,9 +390,9 @@ export function CommandPalette({
                   key={action.id}
                   value={action.id}
                   onSelect={() => closeAndRun(action.run)}
-                  className="flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-[#1C1C1E] aria-selected:bg-[#007AFF]/10 aria-selected:text-[#0051D5]"
+                  className="flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-[#111111] aria-selected:bg-[#0051D5]/10 aria-selected:text-[#0051D5]"
                 >
-                  <Icon className="h-4 w-4 shrink-0 text-[#636366]" />
+                  <Icon className="h-4 w-4 shrink-0 text-[#636366]" aria-hidden="true" />
                   <span>{action.label}</span>
                 </Command.Item>
               );

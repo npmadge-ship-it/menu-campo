@@ -2,7 +2,7 @@ import type { AppData, CatalogItem, Combo, HouseBasic, Trip } from '../types';
 
 export const LEGACY_SEED_TRIP_ID = 'trip-finde-campo';
 export const SEED_TRIP_6D_ID = 'trip-semana-campo-6d';
-export const CURRENT_DATA_VERSION = 2;
+export const CURRENT_DATA_VERSION = 3;
 
 export const SEED_CATALOG: CatalogItem[] = [
   // Carnes y aves (15)
@@ -149,22 +149,11 @@ export const SEED_BASICS: HouseBasic[] = [
   { id: 'bas-repelente', name: 'Repelente de insectos', needed: false },
 ];
 
-export const SEED_COMBOS: Combo[] = [
+export const PRESET_COMBOS: Combo[] = [
   {
-    id: 'combo-parrilla-clasica',
-    name: 'Parrilla clásica',
-    items: [
-      { ingredientId: 'cat-bife-ancho', name: 'Bife ancho', category: 'Carnes y aves', quantity: 600, unit: 'g' },
-      { ingredientId: 'cat-chorizo-parrillero', name: 'Chorizo parrillero', category: 'Carnes y aves', quantity: 4, unit: 'und' },
-      { ingredientId: 'cat-papa-amarilla', name: 'Papa amarilla', category: 'Verduras y frutas', quantity: 800, unit: 'g' },
-      { ingredientId: 'cat-choclo', name: 'Choclo', category: 'Verduras y frutas', quantity: 2, unit: 'und' },
-      { ingredientId: 'cat-palta', name: 'Palta', category: 'Verduras y frutas', quantity: 2, unit: 'und' },
-      { ingredientId: 'cat-limon', name: 'Limón', category: 'Verduras y frutas', quantity: 4, unit: 'und' },
-    ],
-  },
-  {
-    id: 'combo-pollo-papa-ensalada',
-    name: 'Pollo con papa y ensalada',
+    id: 'preset-pollo-plancha',
+    name: 'Pollo a la plancha con papas doradas y ensalada',
+    baseDiners: 2,
     items: [
       { ingredientId: 'cat-pechuga-pollo', name: 'Pechuga de pollo', category: 'Carnes y aves', quantity: 400, unit: 'g' },
       { ingredientId: 'cat-papa-blanca', name: 'Papa blanca', category: 'Verduras y frutas', quantity: 500, unit: 'g' },
@@ -175,28 +164,111 @@ export const SEED_COMBOS: Combo[] = [
     ],
   },
   {
-    id: 'combo-desayuno-completo',
-    name: 'Desayuno completo',
+    id: 'preset-frejoles',
+    name: 'Frejoles canarios con sofrito, arroz y huevo',
+    baseDiners: 2,
     items: [
-      { ingredientId: 'cat-huevos', name: 'Huevos', category: 'Lácteos y huevos', quantity: 6, unit: 'und' },
-      { ingredientId: 'cat-pan-ciabatta', name: 'Pan ciabatta/francés', category: 'Panadería y congelados', quantity: 6, unit: 'und' },
-      { ingredientId: 'cat-palta', name: 'Palta', category: 'Verduras y frutas', quantity: 2, unit: 'und' },
-      { ingredientId: 'cat-queso-fresco', name: 'Queso fresco', category: 'Lácteos y huevos', quantity: 200, unit: 'g' },
-      { ingredientId: 'cat-mantequilla', name: 'Mantequilla', category: 'Lácteos y huevos', quantity: 1, unit: 'und' },
+      { ingredientId: 'cat-frejol-canario', name: 'Frejol canario', category: 'Abarrotes y granos', quantity: 250, unit: 'g' },
+      { ingredientId: 'cat-arroz', name: 'Arroz', category: 'Abarrotes y granos', quantity: 250, unit: 'g' },
+      { ingredientId: 'cat-tocino', name: 'Tocino', category: 'Carnes y aves', quantity: 80, unit: 'g' },
+      { ingredientId: 'cat-cebolla-roja', name: 'Cebolla roja', category: 'Verduras y frutas', quantity: 1, unit: 'und' },
+      { ingredientId: 'cat-ajo', name: 'Ajo', category: 'Verduras y frutas', quantity: 1, unit: 'und' },
+      { ingredientId: 'cat-huevos', name: 'Huevos', category: 'Lácteos y huevos', quantity: 2, unit: 'und' },
     ],
   },
   {
-    id: 'combo-pasta-rapida',
-    name: 'Pasta rápida',
+    id: 'preset-brochetas',
+    name: 'Brochetas de pollo, choclo y papas',
+    tag: 'Parrilla',
+    baseDiners: 2,
+    items: [
+      { ingredientId: 'cat-pechuga-pollo', name: 'Pechuga de pollo', category: 'Carnes y aves', quantity: 400, unit: 'g' },
+      { ingredientId: 'cat-pimiento', name: 'Pimiento', category: 'Verduras y frutas', quantity: 1, unit: 'und' },
+      { ingredientId: 'cat-cebolla-roja', name: 'Cebolla roja', category: 'Verduras y frutas', quantity: 1, unit: 'und' },
+      { ingredientId: 'cat-choclo', name: 'Choclo', category: 'Verduras y frutas', quantity: 2, unit: 'und' },
+      { ingredientId: 'cat-papa-blanca', name: 'Papa blanca', category: 'Verduras y frutas', quantity: 400, unit: 'g' },
+      { ingredientId: 'cat-palitos-brocheta', name: 'Palitos de brocheta', category: 'Básicos de casa / Parrilla', quantity: 1, unit: 'paq' },
+    ],
+  },
+  {
+    id: 'preset-fideos-roja',
+    name: 'Fideos con salsa roja y carne molida',
+    baseDiners: 2,
     items: [
       { ingredientId: 'cat-fideos-largos', name: 'Fideos largos (spaghetti/tallarín)', category: 'Abarrotes y granos', quantity: 250, unit: 'g' },
-      { ingredientId: 'cat-salsa-tomate', name: 'Salsa de tomate/pomarola', category: 'Abarrotes y granos', quantity: 1, unit: 'paq' },
       { ingredientId: 'cat-carne-molida', name: 'Carne molida', category: 'Carnes y aves', quantity: 350, unit: 'g' },
-      { ingredientId: 'cat-queso-parmesano', name: 'Queso parmesano', category: 'Lácteos y huevos', quantity: 1, unit: 'paq' },
+      { ingredientId: 'cat-salsa-tomate', name: 'Salsa de tomate/pomarola', category: 'Abarrotes y granos', quantity: 1, unit: 'paq' },
       { ingredientId: 'cat-cebolla-roja', name: 'Cebolla roja', category: 'Verduras y frutas', quantity: 1, unit: 'und' },
+      { ingredientId: 'cat-queso-parmesano', name: 'Queso parmesano', category: 'Lácteos y huevos', quantity: 1, unit: 'paq' },
+    ],
+  },
+  {
+    id: 'preset-hamburguesas',
+    name: 'Hamburguesas y chorizos a la parrilla',
+    tag: 'Parrilla',
+    baseDiners: 2,
+    items: [
+      { ingredientId: 'cat-hamburguesas-cong', name: 'Hamburguesas congeladas', category: 'Panadería y congelados', quantity: 2, unit: 'und' },
+      { ingredientId: 'cat-pan-hamburguesa', name: 'Pan de hamburguesa', category: 'Panadería y congelados', quantity: 2, unit: 'und' },
+      { ingredientId: 'cat-chorizo-parrillero', name: 'Chorizo parrillero', category: 'Carnes y aves', quantity: 2, unit: 'und' },
+      { ingredientId: 'cat-tocino', name: 'Tocino', category: 'Carnes y aves', quantity: 70, unit: 'g' },
+      { ingredientId: 'cat-queso-edam', name: 'Queso edam/gouda', category: 'Lácteos y huevos', quantity: 50, unit: 'g' },
+      { ingredientId: 'cat-tomate', name: 'Tomate', category: 'Verduras y frutas', quantity: 1, unit: 'und' },
+    ],
+  },
+  {
+    id: 'preset-texmex-bowl',
+    name: 'Tex-Mex Bowl de pollo',
+    baseDiners: 2,
+    items: [
+      { ingredientId: 'cat-pechuga-pollo', name: 'Pechuga de pollo', category: 'Carnes y aves', quantity: 350, unit: 'g' },
+      { ingredientId: 'cat-arroz', name: 'Arroz', category: 'Abarrotes y granos', quantity: 150, unit: 'g' },
+      { ingredientId: 'cat-pimiento', name: 'Pimiento', category: 'Verduras y frutas', quantity: 1, unit: 'und' },
+      { ingredientId: 'cat-cebolla-roja', name: 'Cebolla roja', category: 'Verduras y frutas', quantity: 1, unit: 'und' },
+      { ingredientId: 'cat-tomate', name: 'Tomate', category: 'Verduras y frutas', quantity: 1, unit: 'und' },
+      { ingredientId: 'cat-palta', name: 'Palta', category: 'Verduras y frutas', quantity: 1, unit: 'und' },
+      { ingredientId: 'cat-queso-edam', name: 'Queso edam/gouda', category: 'Lácteos y huevos', quantity: 50, unit: 'g' },
+      { ingredientId: 'cat-culantro', name: 'Culantro', category: 'Verduras y frutas', quantity: 1, unit: 'atado' },
+    ],
+  },
+  {
+    id: 'preset-quesadillas',
+    name: 'Quesadillas de pollo a la parrilla',
+    baseDiners: 2,
+    items: [
+      { ingredientId: 'cat-pechuga-pollo', name: 'Pechuga de pollo', category: 'Carnes y aves', quantity: 250, unit: 'g' },
+      { ingredientId: 'cat-tortillas-wraps', name: 'Tortillas/wraps', category: 'Abarrotes y granos', quantity: 1, unit: 'paq' },
+      { ingredientId: 'cat-queso-edam', name: 'Queso edam/gouda', category: 'Lácteos y huevos', quantity: 100, unit: 'g' },
+      { ingredientId: 'cat-tomate', name: 'Tomate', category: 'Verduras y frutas', quantity: 1, unit: 'und' },
+      { ingredientId: 'cat-palta', name: 'Palta', category: 'Verduras y frutas', quantity: 1, unit: 'und' },
+    ],
+  },
+  {
+    id: 'preset-hotdog',
+    name: 'Pan con hot dog',
+    baseDiners: 2,
+    items: [
+      { ingredientId: 'cat-hot-dog', name: 'Hot dog', category: 'Carnes y aves', quantity: 4, unit: 'und' },
+      { ingredientId: 'cat-pan-hot-dog', name: 'Pan de hot dog', category: 'Panadería y congelados', quantity: 1, unit: 'paq' },
+    ],
+  },
+  {
+    id: 'preset-melt',
+    name: 'Melt de queso, tocino y tomate',
+    baseDiners: 2,
+    items: [
+      { ingredientId: 'cat-pan-hamburguesa', name: 'Pan de hamburguesa', category: 'Panadería y congelados', quantity: 2, unit: 'und' },
+      { ingredientId: 'cat-tocino', name: 'Tocino', category: 'Carnes y aves', quantity: 80, unit: 'g' },
+      { ingredientId: 'cat-queso-edam', name: 'Queso edam/gouda', category: 'Lácteos y huevos', quantity: 80, unit: 'g' },
+      { ingredientId: 'cat-tomate', name: 'Tomate', category: 'Verduras y frutas', quantity: 1, unit: 'und' },
     ],
   },
 ];
+
+export const SEED_COMBOS: Combo[] = PRESET_COMBOS.map((combo) => ({
+  ...combo,
+  items: combo.items.map((item) => ({ ...item })),
+}));
 
 export function createSeedTrip(): Trip {
   const now = new Date().toISOString();

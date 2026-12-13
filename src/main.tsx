@@ -4,8 +4,19 @@ import { registerSW } from 'virtual:pwa-register';
 import './index.css';
 import App from './App';
 
-registerSW({
+const updateSW = registerSW({
   immediate: true,
+  onNeedRefresh() {
+    window.dispatchEvent(
+      new CustomEvent('pwa:need-refresh', {
+        detail: {
+          applyUpdate: () => {
+            void updateSW(true);
+          },
+        },
+      })
+    );
+  },
 });
 
 createRoot(document.getElementById('root')!).render(

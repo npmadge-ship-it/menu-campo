@@ -12,15 +12,15 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Menú Campo',
         short_name: 'Menú Campo',
         description:
           'Planificador de comidas por ingredientes y lista de compras sincronizada para la casa de campo.',
-        theme_color: '#F2F2F7',
-        background_color: '#F2F2F7',
+        theme_color: '#F5F5F7',
+        background_color: '#F5F5F7',
         display: 'standalone',
         orientation: 'portrait',
         start_url: './',
@@ -47,7 +47,6 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html}'],
         cleanupOutdatedCaches: true,
         clientsClaim: true,
-        skipWaiting: true,
       },
     }),
   ],

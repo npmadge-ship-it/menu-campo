@@ -36,67 +36,65 @@ export function AisleOrderSheet({
       title="Ordenar pasillos"
       subtitle="Se aplica en Compras y al copiar para WhatsApp"
       onClose={onClose}
-    >
-      <div className="space-y-3">
-        <ul className="divide-y divide-[#E5E5EA] overflow-hidden rounded-2xl border border-[#E5E5EA] bg-white">
-          {ordered.map((cat, idx) => (
-            <li
-              key={cat}
-              className="flex min-h-[52px] items-center justify-between gap-2 py-1 pl-3.5 pr-1.5"
-            >
-              <div className="flex min-w-0 items-center gap-2.5">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#F2F2F7] text-xs font-bold text-[#636366] tabular-nums">
-                  {idx + 1}
-                </span>
-                <span className="truncate text-sm font-medium text-[#1C1C1E]">
-                  {cat}
-                </span>
-              </div>
-
-              <div className="flex shrink-0 items-center gap-1">
-                <button
-                  type="button"
-                  disabled={idx === 0}
-                  onClick={() => move(idx, -1)}
-                  aria-label={`Subir pasillo ${cat}`}
-                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] text-[#1C1C1E] active:bg-[#E5E5EA] disabled:opacity-30"
-                >
-                  <ArrowUp className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  disabled={idx === ordered.length - 1}
-                  onClick={() => move(idx, 1)}
-                  aria-label={`Bajar pasillo ${cat}`}
-                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] text-[#1C1C1E] active:bg-[#E5E5EA] disabled:opacity-30"
-                >
-                  <ArrowDown className="h-4 w-4" />
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
-
-        <div className="flex gap-2 pt-1">
+      footer={
+        <div className="flex gap-2">
           <button
             type="button"
             disabled={isDefault}
             onClick={onResetOrder}
-            className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#E5E5EA] bg-[#F2F2F7] px-3 text-sm font-semibold text-[#1C1C1E] active:bg-[#E5E5EA] disabled:opacity-40"
+            className="inline-flex min-h-[46px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#F5F5F7] px-3 text-sm font-semibold text-[#111111] active:bg-black/10 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-2"
           >
-            <RotateCcw className="h-4 w-4" />
+            <RotateCcw className="h-4 w-4" aria-hidden="true" />
             Restablecer
           </button>
-
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex min-h-[48px] flex-1 items-center justify-center rounded-xl bg-[#0051D5] px-4 text-sm font-semibold text-white active:bg-[#0040AD]"
+            className="inline-flex min-h-[46px] flex-1 items-center justify-center rounded-xl bg-[#0051D5] px-4 text-sm font-semibold text-white active:bg-[#0040AD] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-2"
           >
             Listo
           </button>
         </div>
-      </div>
+      }
+    >
+      <ul className="divide-y divide-black/[0.06] overflow-hidden rounded-2xl border border-black/[0.05] bg-white">
+        {ordered.map((cat, idx) => (
+          <li
+            key={cat}
+            className="flex min-h-[50px] items-center justify-between gap-2 py-1 pl-3.5 pr-1.5"
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="w-5 shrink-0 text-xs font-semibold text-[#636366] tabular-nums">
+                {idx + 1}.
+              </span>
+              <span className="truncate text-[15px] font-medium text-[#111111]">
+                {cat}
+              </span>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-1">
+              <button
+                type="button"
+                disabled={idx === 0}
+                onClick={() => move(idx, -1)}
+                aria-label={`Subir pasillo ${cat}`}
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl bg-[#F5F5F7] text-[#111111] active:bg-black/10 disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-2"
+              >
+                <ArrowUp className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                disabled={idx === ordered.length - 1}
+                onClick={() => move(idx, 1)}
+                aria-label={`Bajar pasillo ${cat}`}
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl bg-[#F5F5F7] text-[#111111] active:bg-black/10 disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0051D5] focus-visible:ring-offset-2"
+              >
+                <ArrowDown className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
     </BottomSheet>
   );
 }
